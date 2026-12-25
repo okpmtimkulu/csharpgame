@@ -195,7 +195,7 @@ export class PhonePay {
     <div class="sheet">
       @for (p of pending.value(); track p.id) {
         <div class="item">
-          <div class="line"><span>{{ p.beneficiary }}<small>{{ p.reference }}, captured by {{ p.createdBy }}</small></span><b>{{ money(p.amount) }}</b></div>
+          <div class="line"><span>{{ p.beneficiary }}<small>{{ p.reference }}, captured by {{ p.createdBy === 'sizwe' ? 'Sizwe' : 'Naledi' }}</small></span><b>{{ money(p.amount) }}</b></div>
           <div class="two">
             <button class="cta soft" type="button" [disabled]="action.busy()" (click)="decide(p, 'reject')">Reject</button>
             <button class="cta" type="button" [disabled]="action.busy() || !p.canApprove" (click)="decide(p, 'approve')">{{ p.canApprove ? 'Approve' : 'Not by you' }}</button>

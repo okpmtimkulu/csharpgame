@@ -31,6 +31,8 @@
 .phone .cta.soft { background: #dfe7ec; color: var(--text); }
 .phone .oops { padding: .7rem .85rem; border-radius: 11px; background: #fbe3dd; color: #7e2210; font-size: .84rem; }
 .phone .yes { padding: .7rem .85rem; border-radius: 11px; background: #dcf1e6; color: #11553a; font-size: .84rem; }
+/* What just happened stays in sight, however long the form is. */
+.phone .oops, .phone .yes, .phone .till { position: sticky; bottom: .7rem; z-index: 2; box-shadow: 0 0 0 4px var(--paper); }
 .phone .wait { color: var(--soft); padding: .8rem 0; font-size: .85rem; }
 .phone .pill { display: inline-block; padding: .1rem .5rem; border-radius: 5px; background: #e4ebef; font-size: .72rem; font-weight: 600; color: #3c4f5e; }
 .phone .segments { display: flex; padding: 3px; border-radius: 11px; background: #dfe7ec; }

@@ -34,9 +34,10 @@ interface Account {
     }
   `,
   styles: `
-    header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-    .total { font-size: 1.75rem; font-weight: 700; margin: 0; }
-    button { border: 1px solid currentColor; border-radius: 99px; background: none; color: inherit; font: inherit; font-size: .8rem; padding: .5rem .8rem; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    .total { font-size: 1.35rem; font-weight: 700; margin: 0; }
+    .total, b, button { white-space: nowrap; }
+    button { border: 1px solid currentColor; border-radius: 99px; background: none; color: inherit; font: inherit; font-size: .75rem; padding: .5rem .7rem; }
     ul { list-style: none; margin: 1rem 0 0; padding: 0; }
     li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid rgb(0 0 0 / .1); }
   `,

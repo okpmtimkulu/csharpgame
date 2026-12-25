@@ -112,7 +112,7 @@ public sealed class BankHost : IAsyncDisposable
         services.AddDbContext<BankDb>((provider, db) =>
         {
             options.ConfigureDatabase(db);
-            db.AddInterceptors(provider.GetRequiredService<SqlRecorder>(), provider.GetRequiredService<PaymentWatcher>());
+            db.AddInterceptors(provider.GetRequiredService<SqlRecorder>(), provider.GetRequiredService<PaymentWatcher>(), new SqlServerManners());
         });
         if (options.Live) services.AddHostedService<AmlScreeningWorker>();
 
