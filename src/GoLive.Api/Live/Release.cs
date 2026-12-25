@@ -187,7 +187,7 @@ public sealed class Release(LiveBank bank, GameService game, GameStore store, Qu
         foreach (var percent in failure is null && ShippedCode("gitops") is { } yaml ? InfraChecks.CanaryWeights(yaml) : [])
         {
             bank.StartCanary(next, percent);
-            await run.StartAsync("Deploy", $"{percent}% of clients on {build}", percent);
+            await run.StartAsync("Deploy", $"{percent}% of clients on build {build}", percent);
             await Task.Delay(1200, ct);
             failure = await SmokeTestAsync(next, ct);
             var health = metrics.Summary(next.Version);
@@ -205,7 +205,7 @@ public sealed class Release(LiveBank bank, GameService game, GameStore store, Qu
 
         bank.Promote(next, modules, statement);
         var pods = Pods;
-        await run.PassAsync("Deploy", $"{build} is live{(pods > 1 ? $" on {pods} pods" : "")}");
+        await run.PassAsync("Deploy", $"Build {build} is live{(pods > 1 ? $" on {pods} pods" : "")}");
         Record(build, quest, image, "live", run.Seconds);
         return null;
     }

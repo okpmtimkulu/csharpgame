@@ -1,0 +1,15 @@
+{
+  "/api": {
+    "target": "http://localhost:5080"
+  },
+  "/bank": {
+    "target": "http://localhost:5080"
+  },
+  "/site": {
+    "target": "http://localhost:5080"
+  },
+  "/hub": {
+    "target": "http://localhost:5080",
+    "ws": true
+  }
+}

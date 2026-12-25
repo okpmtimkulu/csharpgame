@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-label="A kestrel hovering over a field">
+  <rect width="900" height="380" fill="#c9d5dc"/>
+  <path d="M0 270 Q220 232 450 262 T900 246 V380 H0Z" fill="#e0b96a"/>
+  <path d="M0 306 Q260 268 520 300 T900 288 V380 H0Z" fill="#c8863f"/>
+  <path d="M0 340 Q300 312 600 338 T900 330 V380 H0Z" fill="#7d4a2a"/>
+  <g transform="translate(300 24) scale(1.5)">
+    <path d="M98 66 C74 40 38 22 4 24 C10 34 18 40 27 44 C24 46 22 47 18 48 C29 58 41 62 52 63 C50 66 48 68 45 70 C62 78 82 80 100 82Z" fill="#b5542c"/>
+    <path d="M102 66 C126 40 162 22 196 24 C190 34 182 40 173 44 C176 46 178 47 182 48 C171 58 159 62 148 63 C150 66 152 68 155 70 C138 78 118 80 100 82Z" fill="#b5542c"/>
+    <path d="M4 24 C22 25 40 32 55 43 C44 43 35 43 27 44 C18 40 10 34 4 24Z M196 24 C178 25 160 32 145 43 C156 43 165 43 173 44 C182 40 190 34 196 24Z" fill="#25303b"/>
+    <path d="M100 48 C111 48 116 60 115 76 C114 94 108 108 100 114 C92 108 86 94 85 76 C84 60 89 48 100 48Z" fill="#e9cfa4"/>
+    <path d="M94 74v5M106 74v5M100 82v5M93 90v5M107 90v5M100 98v5" stroke="#25303b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M92 110 L78 158 C92 166 108 166 122 158 L108 110Z" fill="#5b7488"/>
+    <path d="M80.500 149 C93 157 107 157 119.500 149 L122 158 C108 166 92 166 78 158Z" fill="#25303b"/>
+    <path d="M78 158 C92 166 108 166 122 158 L122.600 161 C108 169.500 92 169.500 77.400 161Z" fill="#fff"/>
+    <circle cx="100" cy="45" r="13.500" fill="#5b7488"/>
+    <path d="M96 52 L100 62 L104 52Z" fill="#25303b"/>
+    <circle cx="94.500" cy="44" r="3.600" fill="#f2c230"/><circle cx="105.500" cy="44" r="3.600" fill="#f2c230"/>
+    <circle cx="94.500" cy="44" r="1.900" fill="#1a222a"/><circle cx="105.500" cy="44" r="1.900" fill="#1a222a"/>
+    <path d="M97 49 L103 49 L100 55Z" fill="#f2c230"/>
+  </g>
+</svg>
