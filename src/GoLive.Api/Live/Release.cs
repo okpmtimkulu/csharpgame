@@ -128,7 +128,7 @@ public sealed class Release(LiveBank bank, GameService game, GameStore store, Qu
         // Image
         await run.StartAsync("Image");
         var build = store.Update(g => ++g.Builds);
-        var digest = Convert.ToHexStringLower(SHA256.HashData(outcome.Module.Assembly))[..12];
+        var digest = Convert.ToHexStringLower(SHA256.HashData(outcome.Module.Assembly))[..7];
         var image = $"kestrel-bank:{build}";
         await run.PassAsync("Image", ImageDetail(image, digest));
 

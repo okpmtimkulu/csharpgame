@@ -23,6 +23,7 @@ public sealed class LoadTest(LiveBank bank, Traffic traffic, ChaosMonkey chaos)
     public async Task<LoadReport> RunAsync(Func<LoadPoint, Task> progress, CancellationToken ct)
     {
         using var pause = traffic.Pause();
+        using var drill = bank.Systems.Aml.BeginDrill();
         var before = await LedgerAsync(ct);
         var shots = new ConcurrentQueue<Shot>();
         var watch = Stopwatch.StartNew();

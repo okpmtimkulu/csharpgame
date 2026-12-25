@@ -83,7 +83,9 @@ public sealed class Traffic(LiveBank bank, Audience audience, ILogger<Traffic> l
             using var http = bank.CreateClient(new SimulatedClient(Random.Shared.Next(SeedData.CrowdSize)).Persona);
             using var response = await ClientActions.WriteAsync(http, ct);
         }
-        if (modules.ContainsKey("payments") && modules.ContainsKey("aml-rules") && bank.Systems.Aml.Alerts.Count(a => a.Status == "Open") < 5 && Random.Shared.Next(3) == 0)
+        // The first case comes at once, so that somebody who has just written the rule sees it work.
+        var cases = bank.Systems.Aml.Alerts.Count(a => a is { Status: "Open", RuleCode: "STRUCTURING" });
+        if (modules.ContainsKey("payments") && modules.ContainsKey("aml-rules") && (cases == 0 || (cases < 5 && Random.Shared.Next(3) == 0)))
         {
             // Somebody splits one large amount into three that just miss the reporting threshold.
             var client = new SimulatedClient(Random.Shared.Next(SeedData.CrowdSize));

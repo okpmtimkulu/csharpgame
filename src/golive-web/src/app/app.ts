@@ -14,7 +14,7 @@ import { Icon, Stars } from './ui/icon';
     <dialog #box (close)="live.award.set(null)" aria-labelledby="award-title">
       @if (live.award(); as a) {
         <gl-stars [value]="a.award.stars"/>
-        <h1 id="award-title">{{ a.award.first ? 'It is live' : 'Better than before' }}</h1>
+        <h1 id="award-title">{{ a.award.first ? 'It is live' : a.award.stars > a.award.previousStars ? 'Better than before' : 'Live again' }}</h1>
         <p class="lead">{{ a.title }}</p>
         @if (a.award.first) { <p class="unlock"><gl-icon name="bolt" [solid]="true"/>{{ a.award.unlockText }}</p> }
         <p class="xp">{{ a.award.xp > 0 ? '+' + a.award.xp + ' XP' : 'No extra XP this time' }}</p>

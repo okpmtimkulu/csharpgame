@@ -107,6 +107,7 @@ public sealed class AmlAlert
 public sealed class AmlSystem(Systems systems)
 {
     private readonly Lock _gate = new();
+    private readonly List<Drill> _drills = [];
     private List<AmlAlert> _alerts = [];
 
     public IReadOnlyList<AmlAlert> Alerts { get { lock (_gate) return [.. _alerts.AsEnumerable().Reverse()]; } }
@@ -129,26 +130,38 @@ public sealed class AmlSystem(Systems systems)
         app.MapPost("/v1/alerts", (AlertRequest request, HttpContext http) => SystemsHost.Current(http).Aml.Open(request));
     }
 
+    /// <summary>An analyst follows a client, not a payment. While an alert is open, the same rule updates it.</summary>
     private IResult Open(AlertRequest request)
     {
         AmlAlert alert;
+        bool isNew;
         lock (_gate)
         {
-            alert = new AmlAlert
-            {
-                AlertId = $"AML-{_alerts.Count + 501}",
-                PaymentId = request.PaymentId,
-                ClientId = request.ClientId,
-                RuleCode = request.RuleCode,
-                Score = request.Score,
-                Reason = request.Reason,
-                Amount = request.Amount,
-                At = systems.Now,
-            };
-            _alerts.Add(alert);
+            var open = _alerts.Find(a => a.Status == "Open" && a.ClientId == request.ClientId && a.RuleCode == request.RuleCode);
+            isNew = open is null;
+            alert = open ?? new AmlAlert { AlertId = $"AML-{_alerts.Count + 501}", ClientId = request.ClientId, RuleCode = request.RuleCode, Reason = request.Reason };
+            (alert.PaymentId, alert.Amount, alert.Score, alert.Reason, alert.At) = (request.PaymentId, request.Amount, request.Score, request.Reason, systems.Now);
+            if (isNew) _alerts.Add(alert);
         }
-        systems.Raise("aml", $"New alert {alert.AlertId}", $"{alert.RuleCode}: {alert.Reason}");
-        return Results.Json(new { alert.AlertId }, statusCode: 201);
+        if (isNew) systems.Raise("aml", $"New alert {alert.AlertId}", $"{alert.RuleCode}: {alert.Reason}");
+        return Results.Json(new { alert.AlertId }, statusCode: isNew ? 201 : 200);
+    }
+
+    /// <summary>Payments made between now and Dispose come from a load test. They are nobody's crime, now or later.</summary>
+    public IDisposable BeginDrill()
+    {
+        var drill = new Drill(systems) { From = systems.Now };
+        lock (_gate) _drills.Add(drill);
+        return drill;
+    }
+
+    public bool IsDrill(DateTime at) { lock (_gate) return _drills.Exists(d => at >= d.From && at <= d.To); }
+
+    private sealed class Drill(Systems systems) : IDisposable
+    {
+        public DateTime From { get; init; }
+        public DateTime To { get; private set; } = DateTime.MaxValue;
+        public void Dispose() => To = systems.Now;
     }
 
     internal List<AmlAlert> Export() { lock (_gate) return [.. _alerts]; }

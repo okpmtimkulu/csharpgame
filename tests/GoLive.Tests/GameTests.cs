@@ -99,6 +99,31 @@ public sealed class GameTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_busy_client_gives_the_analysts_one_alert_and_not_a_pile()
+    {
+        await PutUnlockAllAsync();
+        await ShipAsync("payments");
+        await ShipAsync("aml-rules");
+        for (var i = 0; i < 14; i++)
+        {
+            using var request = await AsNaledi(HttpMethod.Post, "/bank/payments");
+            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            request.Content = JsonContent.Create(new { fromAccountId = 1, beneficiaryId = 1, amount = 10, reference = "Coffee", rail = "instant" });
+            Assert.True((await _http.SendAsync(request, Ct)).IsSuccessStatusCode);
+        }
+
+        // The rules run in the background. The last payment is the one to wait for.
+        JsonElement[] alerts = [];
+        for (var i = 0; i < 50 && !alerts.Any(a => a.GetProperty("reason").GetString()!.Contains("14")); i++)
+        {
+            await Task.Delay(100, Ct);
+            alerts = (await _http.GetFromJsonAsync<JsonElement[]>("/api/office/aml", Ct))!.Where(a => a.GetProperty("client").GetString() == "Naledi Dlamini").ToArray();
+        }
+        Assert.Equal("VELOCITY", Assert.Single(alerts).GetProperty("ruleCode").GetString());
+        Assert.Contains("14", alerts[0].GetProperty("reason").GetString());
+    }
+
+    [Fact]
     public async Task Another_website_cannot_use_the_studio()
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/quests/health/check") { Content = JsonContent.Create(new { code = "" }), Headers = { { "Origin", "https://evil.example" } } };

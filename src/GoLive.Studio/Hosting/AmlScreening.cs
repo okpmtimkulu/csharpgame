@@ -34,7 +34,7 @@ internal sealed class AmlQueue
 }
 
 /// <summary>Runs the player's AML rules over live payments and opens an alert for each finding.</summary>
-internal sealed class AmlScreeningWorker(AmlQueue queue, IServiceScopeFactory scopes, IHttpClientFactory http, ILogger<AmlScreeningWorker> log) : BackgroundService
+internal sealed class AmlScreeningWorker(BankHostOptions options, AmlQueue queue, IServiceScopeFactory scopes, IHttpClientFactory http, ILogger<AmlScreeningWorker> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -59,13 +59,15 @@ internal sealed class AmlScreeningWorker(AmlQueue queue, IServiceScopeFactory sc
             await Task.Delay(100, ct);
             payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
         }
-        if (payment is null) return;
+        var aml = options.Systems.Aml;
+        if (payment is null || aml.IsDrill(payment.CreatedAt)) return;
         var since = payment.CreatedAt.AddDays(-7);
         var history = await db.Payments.AsNoTracking()
             .Where(p => p.ClientId == payment.ClientId && p.Id != id && p.CreatedAt >= since && p.CreatedAt <= payment.CreatedAt)
             .OrderByDescending(p => p.CreatedAt).Take(200)
             .Select(p => new AmlPayment(p.Id, p.ClientId, p.Amount, "ZA", p.CreatedAt)).ToListAsync(ct);
 
+        history.RemoveAll(p => aml.IsDrill(p.At));
         var context = new AmlContext(new AmlPayment(payment.Id, payment.ClientId, payment.Amount, "ZA", payment.CreatedAt), history);
         Kestrel.Bank.Runtime.Guard.Allow(TimeSpan.FromSeconds(5));
         foreach (var finding in rules.Select(r => r.Evaluate(context)).OfType<AmlFinding>())
