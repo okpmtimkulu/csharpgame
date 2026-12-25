@@ -1,0 +1,45 @@
+title: "SEV 2: Insights is crawling"
+service: accounts-service
+xp: 240
+type: incident
+from: Anele, platform engineering
+story: >
+  14:07. An alert fires: p95 on GET /insights is 4.8 seconds and the database is at 91% CPU. It shipped yesterday, it is
+  correct, and every test passed, because the test client has four transactions. Look at the SQL panel under the test
+  results. One request sends dozens of queries. Fix it before the 15:00 rush.
+criteria:
+  - "GET /insights?days=30 still returns { days, totalSpent, categories: [{ category, spent, count }] }, highest spend first"
+  - "It still counts only money going out, and still ignores transfers"
+  - "It sends at most 2 SQL statements, however many accounts or categories there are"
+  - "It finishes within 200 ms when each trip to the database takes 20 ms"
+toolbox:
+  - name: Read the SQL
+    note: "The test panel shows how many statements the request sent. Each one is a separate trip over the network."
+  - name: GroupBy(...).Select(g => new { ... })
+    note: "Becomes GROUP BY in SQL. Use g.Key, g.Sum(...) and g.Count()."
+  - name: A subquery in Where
+    note: "Limits transactions to the caller's accounts without loading the accounts."
+    code: "db.Accounts.Any(a => a.Id == t.AccountId && a.ClientId == me.Id)"
+hints:
+  - "You never need to load accounts or transactions into memory. Ask the database for the totals."
+  - "One query: Where (mine, going out, recent, not a transfer), GroupBy category, Select sum and count, OrderByDescending."
+  - "Spending is stored as negative amounts, so spent is -g.Sum(t => t.Amount). totalSpent can be added up in memory from the rows you got back."
+learn: >
+  This is the N+1 problem: one query for the list, then one more for each item in it. It hides during development, where the
+  database is on the same machine and has no data. An ORM makes it easy to write, so make it a habit to look at the SQL it
+  sends. Many teams put a limit on the number of queries per request in their tests, as this ticket does.
+tech: [csharp, dotnet, efcore, sql, performance, monitoring]
+unlocks: phone:insights
+unlockText: Spending insights
+wingman:
+  say: Load the accounts and transactions together with one query each, then group in memory. Two queries. Meets the brief.
+  good: true
+  options:
+    - "It counts transfers as spending"
+    - "It still sends one query per account"
+    - "It returns the categories in the wrong order"
+    - "Nothing fails here, although grouping in the database would send less data"
+  answer: 3
+  explain: >
+    It passes, and it fixes the outage. It also reads every transaction in the period into memory to produce a dozen numbers,
+    so the reference solution lets the database do the grouping. Good enough today can still be worth a comment in the review.

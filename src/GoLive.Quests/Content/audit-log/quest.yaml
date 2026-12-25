@@ -1,0 +1,33 @@
+title: What the logs should not know
+service: clients-service
+xp: 200
+type: bug
+from: Grace, compliance
+story: >
+  The Information Regulator sent a letter. During a routine audit they found ID numbers in our log files, which forty
+  engineers can search. It comes from the "call me back" button. POPIA fines go up to R10 million. We still need the
+  logs, because without them Anele cannot tell why a callback failed. Keep the useful part, and lose the personal part.
+criteria:
+  - "POST /support/callback takes { idNumber, phone, topic } and answers 202 with { reference }"
+  - "A success writes one Information log with the named properties Reference, ClientId and Topic"
+  - "A wrong ID number answers 403 and writes one Warning with ClientId, so we can spot someone guessing"
+  - "If the CRM refuses the case, answer 502 or 503 and write one Error with Reference and the status code as StatusCode"
+  - "No log ever contains an ID number, a phone number or the client's name"
+toolbox:
+  - name: 'log.LogInformation("Callback {Reference} for {ClientId}", reference, me.Id)'
+    note: "A message template. The names in braces become properties you can search, such as ClientId = 1."
+  - name: log.LogWarning and log.LogError
+    note: The level decides who gets woken up. Warning is for a look tomorrow, Error is for a look now.
+  - name: The quality gate
+    note: "Rule KPB108 blocks a release when a log call mentions an ID number. Look at the squiggles."
+hints:
+  - "An interpolated string, $\"...{x}\", is plain text by the time the logger sees it. A template keeps the values separate."
+  - "Identify the client by me.Id. Anyone allowed to know who that is can look it up."
+  - "(int)response.StatusCode is worth logging on failure. The response body might contain personal information, so leave it out."
+learn: >
+  Structured logs turn "search for some text" into "show me every failed callback for client 1 since Tuesday". They also
+  make privacy possible to enforce, since a named property can be masked and a sentence cannot. In Azure these properties
+  arrive in Application Insights as customDimensions, ready for a KQL query.
+tech: [csharp, dotnet, monitoring, security, d365]
+unlocks: phone:callback
+unlockText: Call me back

@@ -14,4 +14,4 @@ sprints:
   - id: private
     title: Private
     goal: x
-    quests: [cards, programmable-card, forex, investments, loans]
+    quests: [cards, programmable-card, forex, investments, loans, functions, insights, vouchers, audit-log, unit-tests]

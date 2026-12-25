@@ -1,0 +1,35 @@
+title: Work while nobody is watching
+service: functions-app
+xp: 260
+from: Marcus, solution architect
+story: >
+  Not everything needs a server waiting around. Reward points should appear a moment after a card purchase, and savings
+  interest should be paid while Naledi sleeps. Both are Azure Functions: small pieces of code that run when something
+  happens. One is woken by a Service Bus message, the other by a clock.
+criteria:
+  - "AwardPoints runs for every message on the topic card-transactions, subscription rewards, and gives 1 point per full R10"
+  - "Service Bus delivers at least once, so the same EventId must never earn points twice"
+  - "Purchases under R10 store nothing"
+  - "AccrueInterest runs every day at 01:00 and pays every Savings account with a positive balance one day of 7.25% a year, rounded to the cent"
+  - "Interest changes the balance and adds a transaction with category Interest"
+  - "Running the timer twice on the same day pays once"
+toolbox:
+  - name: '[Function("Name")]'
+    note: Marks a method as a function. The class can take services in its constructor.
+  - name: '[ServiceBusTrigger("topic", "subscription", Connection = "ServiceBus")] CardSpent purchase'
+    note: "Runs the method for each message and fills in the parameter from its JSON."
+  - name: '[TimerTrigger("0 0 1 * * *")] TimerInfo timer'
+    note: "A schedule with six fields: second, minute, hour, day, month, day of week."
+  - name: RewardEntry.EventId
+    note: Store the event's id here so you can recognise it next time.
+hints:
+  - "In AwardPoints, start with: if (await db.Rewards.AnyAsync(r => r.EventId == purchase.EventId, ct)) return;"
+  - "Give the interest transaction a reference that contains the date, such as $\"INT{today:yyyyMMdd}\". Skip accounts that already have one."
+  - "One day of interest is decimal.Round(balance * 0.0725m / 365, 2)."
+learn: >
+  At least once is a promise that a message is never lost, and a warning that you may see it again. Consumers that can
+  handle a repeat are the price of reliable messaging. You solved the same problem for payments with a header, for the
+  CRM with an id you chose, and now with an event id. Spot the pattern: remember what you have already done.
+tech: [csharp, dotnet, azure-functions, servicebus, azure, microservices]
+unlocks: phone:rewards
+unlockText: Reward points, and the functions app in the back office

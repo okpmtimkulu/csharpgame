@@ -27,11 +27,13 @@ public sealed class BankTest : IAsyncDisposable
     private readonly BankHost _host;
     private long _sqlLatencyTicks;
 
-    private BankTest(BankHost host, string database, Systems systems, ManualClock clock, Telemetry telemetry)
+    private BankTest(BankHost host, string database, Systems systems, ManualClock clock, Telemetry telemetry, IReadOnlyList<LoadedModule> modules)
     {
-        (_host, _database, Systems, Clock, Telemetry) = (host, database, systems, clock, telemetry);
+        (_host, _database, Systems, Clock, Telemetry, Modules) = (host, database, systems, clock, telemetry, modules);
     }
 
+    /// <summary>The compiled code under test.</summary>
+    public IReadOnlyList<LoadedModule> Modules { get; }
     public Systems Systems { get; }
     public ManualClock Clock { get; }
     public Telemetry Telemetry { get; }
@@ -65,7 +67,7 @@ public sealed class BankTest : IAsyncDisposable
             Statement = statement,
             SqlLatency = () => self?.SqlLatency ?? TimeSpan.Zero,
         });
-        return self = new BankTest(host, database, systems, clock, telemetry);
+        return self = new BankTest(host, database, systems, clock, telemetry, modules);
     }
 
     private static string ConnectionTo(string path) => new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, ForeignKeys = true, DefaultTimeout = 10 }.ToString();

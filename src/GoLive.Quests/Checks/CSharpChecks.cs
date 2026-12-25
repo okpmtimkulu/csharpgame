@@ -23,6 +23,11 @@ public static partial class CSharpChecks
         ["forex"] = Forex(),
         ["investments"] = Investments(),
         ["loans"] = Loans(),
+        ["functions"] = Functions(),
+        ["insights"] = Insights(),
+        ["vouchers"] = Vouchers(),
+        ["audit-log"] = AuditLog(),
+        ["unit-tests"] = MutationTests.All(),
     };
 
     private static void MustBeUnavailable(Reply reply, string system)

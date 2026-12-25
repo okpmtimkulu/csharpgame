@@ -1,0 +1,38 @@
+title: Who tests the tests?
+service: quality
+file: FeeCalculatorTests.cs
+xp: 260
+from: Priya, quality engineering
+story: >
+  Our fee calculator has 100% code coverage. Last month someone changed the maximum fee from R50 to R500 and every test
+  still passed. Coverage tells you a line ran. It does not tell you anyone checked the answer. This time you write the tests,
+  and I will break the calculator in eight different ways. Catch every one of them.
+criteria:
+  - "Your tests pass against the correct calculator"
+  - "Your tests fail against each of the eight broken versions"
+  - "EFT costs a flat R2.50, whatever the amount"
+  - "Instant payments up to and including R100 are free"
+  - "Above that, instant costs 1% of the amount, with a minimum of R5 and a maximum of R50"
+  - "An amount of zero or less throws ArgumentOutOfRangeException. An unknown rail throws ArgumentException"
+toolbox:
+  - name: "[Fact]"
+    note: A test with no parameters.
+    code: 'Assert.Equal(2.50m, fees.FeeFor("eft", 1_000m));'
+  - name: "[Theory] with [InlineData]"
+    note: "One test, many examples. Attributes cannot hold decimals, so pass the numbers as double or int and use decimal parameters."
+    code: '[InlineData("eft", 1000, 2.50)]'
+  - name: Assert.Throws<T>(() => ...)
+    note: Passes only when the code throws exactly that type.
+  - name: IFeeCalculator fees
+    note: "The constructor receives the calculator. The game passes in the correct one first, then each broken one."
+hints:
+  - "Test the edges, because that is where bugs live: R100 exactly, just above it, where 1% first beats the minimum (R500), and where it reaches the maximum (R5 000)."
+  - "To catch a wrong percentage, pick an amount between the edges. R2 000 should cost R20."
+  - "ArgumentOutOfRangeException is a kind of ArgumentException, and Assert.Throws wants the exact type. Use it once for a negative amount, once for zero, and once for an unknown rail."
+learn: >
+  This is mutation testing. Tools such as Stryker.NET do it automatically: they change a > into a >=, run your tests, and
+  report the mutants that survive. It is the best answer to the question of whether a test suite is any good. Notice that you
+  needed only a handful of examples. You just needed the right ones.
+tech: [csharp, dotnet, testing]
+unlocks: ops
+unlockText: Fee rules are protected in every pipeline

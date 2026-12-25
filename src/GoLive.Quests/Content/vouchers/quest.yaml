@@ -1,0 +1,45 @@
+title: "SEV 1: Someone is printing money"
+service: payments-service
+xp: 300
+type: incident
+from: Grace, compliance
+story: >
+  02:41. Fraud calls. A client with R312 000 in savings has bought ten cash vouchers of R100 000 each. The code checks
+  the balance. It checks it every time. But ten requests arrived in the same fifty milliseconds, and each one read the balance
+  before any of the others had written it. Close the hole.
+criteria:
+  - "POST /vouchers takes { accountId, amount } and answers 201 with { code, amount, expiresAt }"
+  - "Ten vouchers of R100 000 at the same moment, against R312 000, give exactly three successes. The rest answer 422"
+  - "The balance matches the vouchers that were issued, and never goes below what is allowed"
+  - "Every voucher has exactly one transaction, and a refused voucher has none"
+  - "The database makes the decision, in the same UPDATE that takes the money"
+toolbox:
+  - name: ExecuteUpdateAsync
+    note: "Runs one UPDATE without loading the row, and returns how many rows changed."
+    code: "var rows = await db.Accounts.Where(a => a.Id == id && a.Balance >= amount).ExecuteUpdateAsync(s => s.SetProperty(a => a.Balance, a => a.Balance - amount), ct);"
+  - name: await using var tx = await db.Database.BeginTransactionAsync(ct)
+    note: "Groups several statements. Call tx.CommitAsync(ct) at the end. Leaving early without it undoes everything."
+hints:
+  - "The bug is the gap between reading the balance and writing it. Remove the gap by putting the check inside the UPDATE's WHERE."
+  - "If ExecuteUpdateAsync returns 0 rows, there was not enough money. Answer 422."
+  - "The UPDATE and the new Transaction row must succeed together, so open a database transaction around both and commit at the end."
+learn: >
+  This bug has a name, time of check to time of use, and it has emptied real cash machines. Loading, checking and saving
+  works in every test you run by hand, because you only have two hands. Here a transaction alone would hide the problem on
+  the local database, but not on SQL Server, where the default isolation level lets both readers through. A guarded UPDATE is
+  correct on both.
+tech: [csharp, dotnet, efcore, sql, security, resilience]
+unlocks: phone:vouchers
+unlockText: Cash vouchers
+wingman:
+  say: Race condition? Easy. A static lock around the whole thing. One request at a time.
+  good: false
+  options:
+    - "It works on one server, but production runs three replicas that do not share a lock, and the check is still separate from the UPDATE"
+    - "A lock cannot be used with async code at all"
+    - "It gives the client the wrong expiry date"
+    - "Nothing. This is safe to ship"
+  answer: 0
+  explain: >
+    A semaphore in memory protects one process. With three pods, three requests still get in at the same time. It would also
+    make every client in the bank queue behind every other. The database is the only place that all the pods share.
