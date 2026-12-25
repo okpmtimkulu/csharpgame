@@ -84,7 +84,7 @@ public sealed class FileQuestTests
     [InlineData("sql-schema", "IsActive      BIT               NOT NULL CONSTRAINT DF_StandingOrders_IsActive DEFAULT 1", "IsActive BIT NOT NULL CONSTRAINT DF_X DEFAULT (1), CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Y DEFAULT SYSUTCDATETIME()")]
     [InlineData("sql-schema", "AccountId     INT               NOT NULL", "AccountId INT NOT NULL CONSTRAINT FK_B FOREIGN KEY REFERENCES dbo.Accounts (Id)")]
     [InlineData("sql-index", "PostedAt DESC", "PostedAt")]
-    [InlineData("dockerfile", "aspnet:10.0-noble-chiseled", "aspnet:10.0")]
+    [InlineData("dockerfile", "aspnet:10.0-noble-chiseled-extra", "aspnet:10.0-noble-chiseled")]
     [InlineData("kubernetes", "maxUnavailable: 0", "maxUnavailable: 0%")]
     [InlineData("bicep", "location: location", "location: location // same region")]
     [InlineData("gitops", "- setWeight: 10\n        - pause:\n            duration: 5m", "- setWeight: 10\n        - pause: {}")]

@@ -1,0 +1,18 @@
+{
+  "name": "Go Live",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  // Restores everything, and builds the web client as well.
+  "postCreateCommand": "dotnet build src/GoLive.Api",
+  "postAttachCommand": "dotnet run --project src/GoLive.Api --no-launch-profile",
+  "forwardPorts": [5080],
+  "portsAttributes": {
+    // Leave this port private. The studio runs any code it is given.
+    "5080": { "label": "Go Live", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["ms-dotnettools.csdevkit", "angular.ng-template"] }
+  }
+}

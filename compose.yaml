@@ -1,0 +1,45 @@
+# The game on a real SQL Server.
+#   echo "SQL_PASSWORD=<at least 8 characters, with capitals, digits and a symbol>" > .env
+#   docker compose up --build
+name: golive
+
+services:
+  studio:
+    build: .
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Bank: "Server=sql;Database=Kestrel;User Id=sa;Password=${SQL_PASSWORD:?Put SQL_PASSWORD in a file called .env, see the README};TrustServerCertificate=True"
+    ports:
+      # The studio runs any code it is given. Keep it on this computer: do not remove 127.0.0.1.
+      - "127.0.0.1:5080:8080"
+    volumes:
+      - save:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?Put SQL_PASSWORD in a file called .env, see the README}
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    volumes:
+      - database:/var/opt/mssql
+
+volumes:
+  save:
+  database:

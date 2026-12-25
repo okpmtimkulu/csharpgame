@@ -68,6 +68,16 @@ public sealed class BankHost : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly TestServer _server;
 
+    /// <summary>
+    /// SQLite blocks a thread while it waits for a lock. When every thread waits, the request that holds the lock cannot
+    /// get one to finish its work, and tests fail that should pass. Waiting threads are cheap, so allow plenty.
+    /// </summary>
+    static BankHost()
+    {
+        ThreadPool.GetMinThreads(out var workers, out var io);
+        ThreadPool.SetMinThreads(Math.Max(workers, 128), io);
+    }
+
     private BankHost(WebApplication app, IReadOnlyList<RouteInfo> routes, string version)
     {
         _app = app;

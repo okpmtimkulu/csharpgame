@@ -7,6 +7,9 @@ using GoLive.Quests;
 using GoLive.Studio.Compilation;
 using GoLive.Studio.Hosting;
 
+// The same numbers and dates on every computer, whatever its language is.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 
@@ -28,6 +31,7 @@ services.AddSingleton<Traffic>();
 services.AddHostedService(p => p.GetRequiredService<Traffic>());
 services.AddHostedService<Broadcaster>();
 services.AddProblemDetails();
+services.AddHealthChecks();
 services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -38,6 +42,7 @@ app.UseMiddleware<LocalOnly>();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+app.MapHealthChecks("/healthz");
 app.MapHub<GameHub>("/hub");
 GameEndpoints.Map(app);
 CodeEndpoints.Map(app);

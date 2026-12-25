@@ -1,0 +1,121 @@
+# Build, test, push an image, and tell Git about it. Argo CD does the deployment, see deploy/gitops.
+#
+# Needs a service connection to the registry, called golive-registry, and a variable group called golive with
+# registry (such as golive123.azurecr.io). The build service needs permission to contribute to this repository.
+trigger:
+  branches:
+    include: [main]
+  paths:
+    # The last stage changes this folder, and that should not start another run.
+    exclude: [deploy/k8s, '*.md']
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: golive
+  - name: tag
+    value: $(Build.BuildId)
+
+stages:
+  - stage: Check
+    jobs:
+      - job: Tests
+        steps:
+          - task: UseDotNet@2
+            displayName: Install .NET
+            inputs:
+              version: 10.0.x
+
+          - task: UseNode@1
+            displayName: Install Node
+            inputs:
+              version: 22.x
+
+          - task: DotNetCoreCLI@2
+            displayName: Build the web client and the API
+            inputs:
+              command: build
+              projects: GoLive.slnx
+              arguments: -c Release
+
+          - script: dotnet test --project tests/GoLive.Tests -c Release --no-build --report-xunit-trx --results-directory $(Agent.TempDirectory)/results
+            displayName: Prove that every ticket can be solved
+
+          - task: PublishTestResults@2
+            displayName: Publish the test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: '*.trx'
+              searchFolder: $(Agent.TempDirectory)/results
+
+          - script: |
+              npm ci
+              npx playwright install --with-deps chromium
+              npm test
+            displayName: Play the game in a browser
+            workingDirectory: tests/e2e
+            env:
+              CONFIGURATION: Release
+
+          - task: PublishTestResults@2
+            displayName: Publish the browser results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: tests/e2e/results.xml
+
+      - job: Infrastructure
+        steps:
+          - script: az bicep build --file deploy/bicep/main.bicep --stdout > /dev/null
+            displayName: Compile the Bicep
+
+          - script: |
+              terraform fmt -check
+              terraform init -backend=false -input=false
+              terraform validate
+            displayName: Validate the Terraform
+            workingDirectory: deploy/terraform
+
+          - script: kubectl kustomize deploy/k8s > /dev/null
+            displayName: Render the Kubernetes files
+
+  - stage: Release
+    dependsOn: Check
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Image
+        steps:
+          - task: Docker@2
+            displayName: Build and push the image
+            inputs:
+              command: buildAndPush
+              containerRegistry: golive-registry
+              repository: golive-studio
+              dockerfile: Dockerfile
+              tags: $(tag)
+
+      # Put an approval on this environment in Azure DevOps, and a person decides when it goes out.
+      - deployment: GitOps
+        dependsOn: Image
+        environment: golive
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  persistCredentials: true
+
+                - script: |
+                    set -euo pipefail
+                    sed -i "s#newName: .*#newName: $(registry)/golive-studio#; s#newTag: .*#newTag: '$(tag)'#" deploy/k8s/kustomization.yaml
+                    git config user.name "Azure Pipelines"
+                    git config user.email "pipelines@localhost"
+                    git commit -am "Release $(tag) [skip ci]"
+                    git push origin HEAD:main
+                  displayName: Move the cluster to the new image

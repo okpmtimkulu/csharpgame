@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: studio-save
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+# One player, one save, one pod. The three pods and the canary on the Operations page are part of the game.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: studio
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: studio
+  template:
+    metadata:
+      labels:
+        app: studio
+    spec:
+      # The studio compiles and runs the player's code, so it gets no way into the cluster.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: studio
+          image: golive-studio
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Without this secret the bank uses SQLite, next to the save.
+            - name: ConnectionStrings__Bank
+              valueFrom:
+                secretKeyRef:
+                  name: studio-database
+                  key: connection-string
+                  optional: true
+          startupProbe:
+            httpGet: &health
+              path: /healthz
+              port: http
+              # The studio only answers to the name localhost.
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: *health
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: *health
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: save
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: save
+          persistentVolumeClaim:
+            claimName: studio-save
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

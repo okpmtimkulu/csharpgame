@@ -87,9 +87,11 @@ public static partial class InfraChecks
             (entry is not null && !entry.Arguments.StartsWith('['), "This form starts a shell, and the shell starts your app. Kubernetes tells the shell to stop, and your app never hears about it. Use [\"dotnet\", \"Kestrel.Bank.dll\"]."),
             (entry is not null && !entry.Arguments.Contains("Kestrel.Bank", StringComparison.Ordinal), "The entry point should start Kestrel.Bank.dll."));
 
-        checks.Add("The image has no shell", rootless ? null : "Use a tag with 'chiseled', such as 10.0-noble-chiseled.", bonus: true);
+        checks.Add("No shell in the image, and SQL Server still works", true,
+            (!rootless, "Use a tag with 'chiseled', such as 10.0-noble-chiseled-extra."),
+            (!baseImage.Contains("extra", StringComparison.Ordinal), "The plain chiseled image has no ICU, the culture data. The SQL Server driver throws 'Globalization Invariant Mode is not supported' at the first connection. Use 10.0-noble-chiseled-extra."));
 
-        var size = baseImage.Contains("/sdk", StringComparison.Ordinal) ? "about 1.3 GB" : rootless || baseImage.Contains("alpine", StringComparison.Ordinal) ? "about 180 MB" : "about 340 MB";
+        var size = baseImage.Contains("/sdk", StringComparison.Ordinal) ? "about 1.3 GB" : baseImage.Contains("extra", StringComparison.Ordinal) ? "about 240 MB" : rootless || baseImage.Contains("alpine", StringComparison.Ordinal) ? "about 180 MB" : "about 340 MB";
         return [new Fact("Image size", size, "about 1.3 GB"), new Fact("Runs as", users is [.., "root"] || (users.Count == 0 && !rootless) ? "root" : "app", "root"), new Fact("Stages", stages.Count.ToString(), "1")];
     }
 

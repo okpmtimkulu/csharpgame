@@ -8,7 +8,8 @@ RUN dotnet restore
 COPY . .
 RUN dotnet publish --no-restore -c Release -o /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
+# No shell and no package manager. The extra in "extra" is ICU, which the SQL Server driver needs.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID

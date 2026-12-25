@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.angular/
+**/App_Data/
+**/.terraform/
+src/GoLive.Api/wwwroot/
+tests/
+deploy/
+.git/
+.env

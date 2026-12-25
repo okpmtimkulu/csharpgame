@@ -1,0 +1,22 @@
+# No Service and no Ingress: use kubectl port-forward, which needs a cluster login.
+# Nothing may call the pod, and the pod may only look up names and reach a SQL Server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: studio
+spec:
+  podSelector:
+    matchLabels:
+      app: studio
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - ports:
+        - { protocol: TCP, port: 1433 }

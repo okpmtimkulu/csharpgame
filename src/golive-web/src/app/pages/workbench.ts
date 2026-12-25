@@ -109,7 +109,7 @@ import { Findings, Pipeline, Tests } from '../ui/results';
     .criteria li { position: relative; padding: .28rem 0 .28rem 1.2rem; font-size: .92rem; line-height: 1.42; overflow-wrap: anywhere; }
     .criteria li::before { content: ''; position: absolute; left: .1rem; top: .72rem; width: 7px; height: 7px; border-radius: 2px; background: var(--rufous); }
     details { border-top: 1px solid var(--slate-7); font-size: .9rem; } details:last-of-type { border-bottom: 1px solid var(--slate-7); }
-    summary { padding: .45rem 0; cursor: pointer; overflow-wrap: anywhere; } summary code { color: #8cc4ea; font-size: .84rem; }
+    summary { padding: .45rem 0; cursor: pointer; } summary code { color: #8cc4ea; font-size: .84rem; word-break: break-all; }
     details p { padding-bottom: .6rem; color: #c8d5de; }
     .brief pre { margin: 0 0 .7rem; padding: .7rem .8rem; border-radius: var(--r); background: var(--slate-8); overflow-x: auto; font-size: .8rem; line-height: 1.5; }
     .hint { margin-bottom: .6rem; padding: .6rem .8rem; border-radius: var(--r); background: var(--slate-7); font-size: .9rem; }

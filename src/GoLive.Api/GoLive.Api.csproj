@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- The game itself: progress, pipeline, the live bank and the web client. -->
   <PropertyGroup>
+    <!-- The SQL Server driver needs the real culture data. Program.cs still sets the invariant culture for everything else. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <WebClient>$(MSBuildProjectDirectory)/../golive-web</WebClient>
   </PropertyGroup>
   <ItemGroup>

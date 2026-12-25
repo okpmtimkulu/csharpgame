@@ -15,19 +15,19 @@ criteria:
   - "The app does not run as root"
   - "No password, secret or key anywhere in the file"
   - "ENTRYPOINT uses the JSON form, so the app receives the stop signal"
-  - "Extra: use a chiseled image, which has no shell and no package manager"
+  - "Extra: use a chiseled image, which has no shell and no package manager. The bank talks to SQL Server, so pick one that includes ICU"
 toolbox:
   - name: FROM image AS build
     note: "Names a stage. COPY --from=build brings files over from it."
   - name: mcr.microsoft.com/dotnet/sdk:10.0
     note: Has the compiler. For building only.
   - name: mcr.microsoft.com/dotnet/aspnet:10.0
-    note: "Runs the app, and nothing else. The tag 10.0-noble-chiseled is smaller still, and runs as a normal user by default."
+    note: "Runs the app, and nothing else. The tag 10.0-noble-chiseled-extra has no shell, and runs as a normal user by default. Its extra is ICU, the culture data. Without ICU, the SQL Server driver throws at the first connection."
   - name: USER $APP_UID
     note: The .NET images come with a ready-made user without special rights.
 hints:
   - "Copy only the .csproj first, RUN dotnet restore, and then COPY . . for the rest."
-  - "Start the second stage with FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled, then COPY --from=build /app ."
+  - "Start the second stage with FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra, then COPY --from=build /app ."
   - "Delete the ENV line with the password. The app gets it from Key Vault when it starts."
 learn: >
   Docker keeps every layer, so a secret that you delete in a later step is still inside the image. Smaller images start faster
