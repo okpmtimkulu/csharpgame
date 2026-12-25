@@ -1,0 +1,29 @@
+title: Is this thing on?
+service: platform-api
+xp: 80
+from: Anele, platform engineering
+story: >
+  Welcome to Kestrel. Clients have a banking app on their phones that shows a splash screen and nothing else, because
+  there is no API behind it. Let's fix that. Start small: give the platform a heartbeat it can check, and the app a
+  reason to open.
+criteria:
+  - "GET /health answers 200 OK"
+  - "The body has status \"Healthy\" and service \"kestrel-bank\""
+  - "Nobody has to sign in to call it"
+toolbox:
+  - name: app.MapGet
+    note: Connects a URL to a function. Whatever the function returns becomes the response.
+    code: 'app.MapGet("/ping", () => Results.Ok(new { pong = true }));'
+  - name: Results.Ok
+    note: Answers 200 and turns the object into JSON. Property names become camelCase.
+hints:
+  - "Everything goes inside Map. You need one call to app.MapGet."
+  - "The first argument is the path, \"/health\". The second is a function with no parameters: () => ..."
+  - "Return Results.Ok(new { status = \"Healthy\", service = \"kestrel-bank\" })"
+learn: >
+  Kubernetes, App Service and load balancers all call an endpoint like this every few seconds. If it stops answering,
+  they stop sending clients to that copy of the app. That makes a health check the cheapest high-availability feature
+  you will ever write. You will wire it to real probes in the platform sprint.
+tech: [csharp, dotnet, rest]
+unlocks: phone:splash
+unlockText: The banking app opens

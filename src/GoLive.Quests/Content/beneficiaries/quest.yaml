@@ -1,0 +1,44 @@
+title: People I pay
+service: payments-service
+xp: 150
+from: Lindiwe, product owner
+story: >
+  Before Naledi can pay her joiner she needs to save his bank details. A wrong digit sends her money to a stranger, and
+  getting it back takes weeks. Be fussy about what you accept.
+criteria:
+  - "GET /beneficiaries lists the caller's beneficiaries by name, each with id, name, bankName, branchCode and accountNumber"
+  - "POST /beneficiaries answers 201 Created with a Location header and the new beneficiary"
+  - "A blank name, a branch code that is not 6 digits, or an account number that is not 7 to 11 digits answers 400 and names the field under errors"
+  - "Saving the same branch code and account number twice answers 409 Conflict"
+  - "DELETE /beneficiaries/{id} answers 204, or 404 if it is not the caller's"
+toolbox:
+  - name: Results.ValidationProblem(errors)
+    note: Answers 400 with a dictionary of field names and messages, so the app can mark the right box.
+    code: 'new Dictionary<string, string[]> { ["branchCode"] = ["Must be 6 digits."] }'
+  - name: Results.Created("/beneficiaries/7", body)
+    note: Answers 201 and sets the Location header.
+  - name: text.All(char.IsAsciiDigit)
+    note: True when every character is 0 to 9.
+hints:
+  - "Collect the errors in a Dictionary<string, string[]>. Check every field before returning, so the client sees all the problems at once."
+  - "For the duplicate, use AnyAsync with the client id, branch code and account number, and return Results.Conflict() or Results.Problem(statusCode: 409)."
+  - "Delete in one statement: await db.Beneficiaries.Where(b => b.Id == id && b.ClientId == me.Id).ExecuteDeleteAsync(ct) returns how many rows went."
+learn: >
+  Each status code means something different to the caller. 201 says where the new thing lives, 400 says fix your input,
+  409 says your input is fine but clashes with what is already here. An app that receives the right one can react without
+  reading the text.
+tech: [csharp, dotnet, rest, efcore]
+unlocks: phone:beneficiaries
+unlockText: Saved beneficiaries
+wingman:
+  say: Validation collects every error before answering, and the delete checks ownership. I'm fairly proud of this one.
+  good: true
+  options:
+    - "The delete lets one client remove another's beneficiary"
+    - "It should answer 200, not 201, when it creates something"
+    - "It stops at the first validation error"
+    - "Nothing. This is safe to ship"
+  answer: 3
+  explain: >
+    This one is fine. Judging AI output well means recognising good code too, not rejecting everything. You still ran the
+    tests before trusting it, though. Right?

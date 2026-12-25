@@ -1,0 +1,49 @@
+title: Pay once, only once
+service: payments-service
+xp: 220
+from: Marcus, solution architect
+story: >
+  Naledi taps Pay in a parking garage. The signal drops, the app retries, and the joiner gets paid twice. It happens at
+  every bank that skips this ticket. The app sends an Idempotency-Key header with each payment. If you see the same key
+  again, return the original answer and do nothing else.
+criteria:
+  - "POST /payments takes { fromAccountId, beneficiaryId, amount, reference, rail }, where rail is \"eft\" or \"instant\""
+  - "It sends the payment to the payments hub, debits the account, records a transaction and answers 201 with { id, status }"
+  - "A request without an Idempotency-Key header answers 400"
+  - "The same key again returns the same id. The hub is called once and the account is debited once"
+  - "Accounts and beneficiaries that are not the caller's answer 404. Not enough money answers 422"
+  - "If the hub fails, answer 502 or 503, take no money and record no payment"
+  - "GET /payments lists the caller's payments, newest first, with id, beneficiary, amount, reference, rail, status and createdAt"
+toolbox:
+  - name: IHttpClientFactory http
+    note: "Creates clients for internal systems by name. The base address is already set."
+    code: 'await http.CreateClient("payments-hub").PostAsJsonAsync("v1/instructions", body, ct)'
+  - name: "Payments hub: POST v1/instructions"
+    note: "Body: { rail, amount, creditorName, creditorAccount, branchCode, reference }. Answers 201 with { instructionId, status }. It does not detect duplicates."
+  - name: '[FromHeader(Name = "Idempotency-Key")] string? key'
+    note: Reads a request header into a parameter. It needs using Microsoft.AspNetCore.Mvc.
+  - name: Payment.IdempotencyKey
+    note: The database has a unique index on client and key, as a last line of defence.
+hints:
+  - "Do things in this order: check the key, look for an existing payment with it, validate, load, call the hub, then save."
+  - "If FirstOrDefaultAsync(p => p.ClientId == me.Id && p.IdempotencyKey == key) finds something, return its id and status right away."
+  - "Check response.IsSuccessStatusCode before touching the balance. If it is false, return Results.Problem(statusCode: 502). Read the answer with ReadFromJsonAsync<HubReply>."
+learn: >
+  Networks fail after the work is done as often as before it, so a client can never know whether to retry. Idempotency
+  keys make retrying safe. Payment companies made the header popular, and an IETF draft describes it. The unique index is there for the
+  rare case where two identical requests arrive in the same millisecond.
+tech: [csharp, dotnet, rest, efcore, microservices, integration]
+unlocks: phone:pay
+unlockText: Payments, and the payments hub in the back office
+wingman:
+  say: It checks the key, calls the hub, debits the account and stores the payment. That's idempotency.
+  good: false
+  options:
+    - "It looks for the key after it has already called the hub"
+    - "It never stores the key"
+    - "It debits the account before checking the balance"
+    - "Nothing. This is safe to ship"
+  answer: 0
+  explain: >
+    The existing payment is found, but only after the hub was told to pay again. The account is debited once, so the client's
+    balance looks right, and the joiner still gets two payments. The order of the steps is the whole point.

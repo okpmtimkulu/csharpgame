@@ -1,0 +1,48 @@
+title: Move money without losing any
+service: payments-service
+xp: 180
+from: Lindiwe, product owner
+story: >
+  Payday. Naledi wants to move R5 000 from her private bank account into savings. Finance has exactly one rule: for
+  every rand that leaves an account, a rand arrives in another. Money is never created and never lost, not even when
+  something goes wrong halfway.
+criteria:
+  - "POST /transfers takes { fromAccountId, toAccountId, amount, reference }"
+  - "It answers 200 with { amount, fromBalance, toBalance } and moves the money"
+  - "It records two transactions: a negative one on the source and a positive one on the destination, both with the reference"
+  - "An amount of zero or less, or more than two decimals, or the same account twice, answers 400"
+  - "If either account does not belong to the caller, it answers 404"
+  - "If the amount is more than balance plus overdraft, it answers 422 and nothing changes"
+toolbox:
+  - name: A record as the request body
+    note: A record parameter on MapPost is filled in from the JSON body.
+    code: "public record TransferRequest(int FromAccountId, int ToAccountId, decimal Amount, string? Reference);"
+  - name: 'Results.Problem("...", statusCode: 422)'
+    note: Returns a standard error document (RFC 9457) the app can display.
+  - name: db.SaveChangesAsync(ct)
+    note: Writes every change you made in one database transaction. All of it lands, or none of it does.
+  - name: TimeProvider clock
+    note: "clock.GetUtcNow().UtcDateTime is the time. Tests can control it, unlike DateTime.UtcNow."
+hints:
+  - "Validate before you load anything. decimal.Round(amount, 2) != amount tells you there are too many decimals."
+  - "Load both accounts with FirstOrDefaultAsync(a => a.Id == ... && a.ClientId == me.Id). If either is null, return NotFound."
+  - "Change both balances, add two Transaction objects to db.Transactions, and call SaveChangesAsync once at the end."
+learn: >
+  This is double-entry bookkeeping, and it has worked since 1494. The single SaveChangesAsync matters: it wraps all four
+  writes in one database transaction, so a crash in the middle leaves the books balanced. Did you check for negative
+  amounts? Transferring minus R5 000 is how you take money out of someone's savings.
+tech: [csharp, dotnet, rest, efcore, sql]
+unlocks: phone:transfer
+unlockText: Transfers between accounts
+wingman:
+  say: Both accounts are checked for ownership, funds are checked, and it saves once. Ship it.
+  good: false
+  options:
+    - "It saves twice, so a crash could lose money"
+    - "It accepts a negative amount, which reverses the direction of the transfer"
+    - "It uses double for the amount"
+    - "Nothing. This is safe to ship"
+  answer: 1
+  explain: >
+    Send -5000 and the funds check passes, because the balance is certainly more than minus five thousand. Then money moves
+    the wrong way. The checks it does have are good, which makes the missing one easy to overlook.

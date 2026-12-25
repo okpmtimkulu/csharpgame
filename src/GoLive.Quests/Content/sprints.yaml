@@ -1,0 +1,9 @@
+sprints:
+  - id: day-one
+    title: Day one
+    goal: Give the banking app something to show
+    quests: [health, accounts, transactions]
+  - id: money-moves
+    title: Money moves
+    goal: Transfers, payments and four-eyes approval
+    quests: [transfers, beneficiaries, payments, approvals]

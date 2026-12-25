@@ -1,0 +1,35 @@
+title: Where did it all go?
+service: accounts-service
+xp: 150
+from: Lindiwe, product owner
+story: >
+  Naledi can see her balance dropping and wants to know why. She has a few dozen transactions. Some of our clients
+  have two hundred thousand, so "send everything" is not a plan. Page it, and let her search.
+criteria:
+  - "GET /accounts/{id}/transactions returns { items, page, pageSize, total }, newest first"
+  - "Each item has id, postedAt, description, category and amount"
+  - "page and pageSize come from the query string and default to 1 and 20. pageSize never goes above 100"
+  - "search filters on the description, and total counts the matches"
+  - "Another client's account answers 404, as if it did not exist"
+  - "The database does the paging, not the web server"
+toolbox:
+  - name: "\"/accounts/{id:int}/transactions\""
+    note: "{id:int} fills a parameter called id."
+  - name: int page = 1
+    note: A parameter that is not in the route is read from the query string. The default makes it optional.
+  - name: Skip and Take
+    note: "Page 3 of 20 is Skip(40).Take(20)."
+    code: "query.OrderByDescending(t => t.PostedAt).Skip((page - 1) * pageSize).Take(pageSize)"
+  - name: Results.NotFound()
+    note: Answers 404.
+hints:
+  - "Check ownership first: AnyAsync(a => a.Id == id && a.ClientId == me.Id). If that is false, return Results.NotFound()."
+  - "Build the query in steps. Start with Where(t => t.AccountId == id), and add another Where only when search has text. Nothing runs until you await."
+  - "Await CountAsync for the total. Then OrderByDescending, Skip, Take, Select and ToListAsync for the page. Clamp with Math.Clamp(pageSize, 1, 100)."
+learn: >
+  Answering 404 instead of 403 for someone else's account is deliberate. A 403 confirms the account exists, which helps
+  anyone who is guessing numbers. The limit on pageSize matters just as much: without it, one curious script asking for a
+  million rows slows the bank down for everybody.
+tech: [csharp, dotnet, rest, efcore, performance, security]
+unlocks: phone:transactions
+unlockText: Transaction history and search

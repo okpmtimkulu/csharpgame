@@ -1,0 +1,46 @@
+title: Show me my money
+service: accounts-service
+xp: 120
+from: Lindiwe, product owner
+story: >
+  The app opens, and Naledi, our first pilot client, is staring at an empty screen. The first thing anyone does in a
+  banking app is check their balance. Give her a list of her accounts. Only hers, please. Compliance is watching.
+criteria:
+  - "GET /accounts returns a JSON array of the signed-in client's accounts, ordered by id"
+  - "Each item has id, name, number, kind, currency, balance and available"
+  - "available is the balance plus the overdraft limit"
+  - "Without a token the answer is 401 Unauthorized"
+  - "Nobody ever sees another client's account"
+toolbox:
+  - name: BankDb db
+    note: The bank's database through Entity Framework Core. Ask for it as a parameter.
+    code: "db.Accounts.Where(a => a.Balance > 0)"
+  - name: CurrentClient me
+    note: Who is calling, read from the access token. me.Id matches Account.ClientId.
+  - name: .Select(...).ToListAsync(ct)
+    note: Shapes the rows into your own record and runs the query.
+  - name: .RequireAuthorization()
+    note: Chain it after MapGet to turn away callers without a token.
+hints:
+  - "Add BankDb db, CurrentClient me and CancellationToken ct as parameters of the function you pass to MapGet."
+  - "Filter with Where(a => a.ClientId == me.Id), then OrderBy, then Select into AccountDto."
+  - "a.Balance + a.OverdraftLimit gives available. End with .RequireAuthorization() after the closing bracket of MapGet."
+learn: >
+  Returning a purpose-built record instead of the database entity is what keeps internal fields such as the client id
+  out of the response. The Where clause is the real security here: sign-in tells you who is calling, and only the query
+  decides what they may see. Mixing those two up is number one on the OWASP API Security list.
+tech: [csharp, dotnet, rest, efcore, security]
+unlocks: phone:home
+unlockText: Balances on the home screen
+wingman:
+  say: I've seen a thousand of these. List the accounts, map them to the DTO, require a token. Done.
+  good: false
+  options:
+    - "It returns every client's accounts, not just the caller's"
+    - "It should use POST because balances are sensitive"
+    - "It forgot to require a token"
+    - "Nothing. This is safe to ship"
+  answer: 0
+  explain: >
+    There is no Where clause. Any signed-in client would download every balance in the bank. The code compiles, looks tidy
+    and even requires a token, which is exactly why this kind of mistake gets through review.

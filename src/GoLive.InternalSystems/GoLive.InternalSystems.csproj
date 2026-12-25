@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Simulated vendor platforms. The bank talks to them over HTTP and nothing else. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <ProjectReference Include="../GoLive.Bank/GoLive.Bank.csproj" />
+  </ItemGroup>
+</Project>

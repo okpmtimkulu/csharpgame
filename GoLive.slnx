@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GoLive.Api/GoLive.Api.csproj" />
+    <Project Path="src/GoLive.Bank/GoLive.Bank.csproj" />
+    <Project Path="src/GoLive.InternalSystems/GoLive.InternalSystems.csproj" />
+    <Project Path="src/GoLive.Quests/GoLive.Quests.csproj" />
+    <Project Path="src/GoLive.Studio/GoLive.Studio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GoLive.Tests/GoLive.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,33 @@
+title: Four eyes on every big payment
+service: payments-service
+xp: 200
+from: Grace, compliance
+story: >
+  Naledi also runs Fynbos Foods, and her company banks with us. Her auditors insist that whoever captures a business
+  payment may not be the one who releases it. Naledi captures, her colleague Sizwe approves. In business banking this is
+  called maker-checker, and every corporate client asks for it before anything else.
+criteria:
+  - "POST /approvals takes { fromAccountId, beneficiaryId, amount, reference }, stores a payment as PendingApproval and answers 202 with { id, status }. No money moves yet"
+  - "GET /approvals lists pending payments with id, beneficiary, amount, reference, createdBy and canApprove, which is false for the person who captured it"
+  - "POST /approvals/{id}/approve by someone else debits the account and answers 200 with status Approved"
+  - "The maker approving their own payment gets 403 Forbidden"
+  - "POST /approvals/{id}/reject sets Rejected and moves nothing"
+  - "Deciding a payment that is no longer pending answers 409. Another client's payment answers 404"
+toolbox:
+  - name: me.UserId and me.Id
+    note: "me.Id is the client (the company). me.UserId is the person. Naledi and Sizwe share an Id but not a UserId."
+  - name: Payment.CreatedBy and Payment.DecidedBy
+    note: Where to store the maker and the checker.
+  - name: Results.StatusCode(403)
+    note: Answers Forbidden. Results.Forbid() also works.
+hints:
+  - "Approve and reject share most of their steps. Write one private method that loads the payment and runs the checks."
+  - "Check in this order: not found is 404, not pending is 409, same user is 403, not enough money is 422."
+  - "When approving, set Status and DecidedBy, reduce the balance, add a Transaction, and call SaveChangesAsync once."
+learn: >
+  Segregation of duties is one of the oldest controls in banking, and auditors test it every year. Notice that the rule
+  compares people, while every other check so far compared clients. Mixing up the user, the client and the account is the
+  most common authorisation bug in business banking.
+tech: [csharp, dotnet, rest, efcore, security]
+unlocks: phone:approvals
+unlockText: Business approvals, and a second user to approve as

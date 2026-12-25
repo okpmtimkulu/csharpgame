@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The tickets: what the player reads (Content) and how their work is checked (Checks). -->
+  <ItemGroup>
+    <Compile Remove="Content/**" />
+    <EmbeddedResource Include="Content/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="../GoLive.Studio/GoLive.Studio.csproj" />
+  </ItemGroup>
+</Project>
