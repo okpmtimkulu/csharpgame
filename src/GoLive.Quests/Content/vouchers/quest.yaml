@@ -27,7 +27,8 @@ learn: >
   This bug has a name, time of check to time of use, and it has emptied real cash machines. Loading, checking and saving
   works in every test you run by hand, because you only have two hands. Here a transaction alone would hide the problem on
   the local database, but not on SQL Server, where the default isolation level lets both readers through. A guarded UPDATE is
-  correct on both.
+  correct on both. Now think back: which of your other endpoints read a balance, and then save it? Transfers, payments,
+  approvals and forex are worth another look. A good post-mortem fixes the whole class of bug, and you can ship a ticket again at any time.
 tech: [csharp, dotnet, efcore, sql, security, resilience]
 unlocks: phone:vouchers
 unlockText: Cash vouchers

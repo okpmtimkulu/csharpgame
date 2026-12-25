@@ -1,9 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-
+  <!-- The game itself: progress, pipeline, the live bank and the web client. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <WebClient>$(MSBuildProjectDirectory)/../golive-web</WebClient>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <ProjectReference Include="../GoLive.Quests/GoLive.Quests.csproj" />
+  </ItemGroup>
 
+  <!-- 'dotnet run' on a fresh clone builds the Angular client once. Afterwards, use 'npm run build' in src/golive-web. -->
+  <Target Name="BuildWebClient" BeforeTargets="BeforeBuild" Condition="!Exists('wwwroot/index.html') And '$(SkipWebClient)' != 'true'">
+    <Message Importance="high" Text="Building the web client. This happens once and takes a minute or two." />
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(WebClient)" />
+    <Exec Command="npm run build" WorkingDirectory="$(WebClient)" />
+  </Target>
 </Project>

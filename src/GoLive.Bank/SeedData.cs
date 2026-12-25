@@ -42,6 +42,8 @@ public static class SeedData
             new Beneficiary { Id = 2, ClientId = NalediId, Name = "Sipho Mabaso", BankName = "Capitec", BranchCode = "470010", AccountNumber = "1284459021" },
             new Beneficiary { Id = 3, ClientId = NalediId, Name = "Oak & Ash Joinery", BankName = "FNB", BranchCode = "250655", AccountNumber = "62817349905" },
             new Beneficiary { Id = 4, ClientId = TariqId, Name = "Rondebosch Tennis Club", BankName = "Standard Bank", BranchCode = "051001", AccountNumber = "071234567" });
+        for (var i = 0; i < CrowdSize; i++)
+            db.Beneficiaries.Add(new Beneficiary { Id = 100 + i, ClientId = FirstCrowdClient + i, Name = CrowdName((i + 7) % CrowdSize), BankName = "Capitec", BranchCode = "470010", AccountNumber = $"12{i:D2}44590{i:D2}" });
         await SaveWithIdsAsync(db, "Beneficiaries", ct);
 
         db.Cards.AddRange(

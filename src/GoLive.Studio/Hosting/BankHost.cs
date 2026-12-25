@@ -61,6 +61,9 @@ public sealed record RouteInfo(string Method, string Pattern, string Module, boo
 /// </summary>
 public sealed class BankHost : IAsyncDisposable
 {
+    /// <summary>The player's scratch module. Its routes live under /lab, so they cannot clash with a ticket.</summary>
+    public const string LabName = "lab";
+
     private static readonly TimeSpan RequestBudget = TimeSpan.FromSeconds(10);
     private readonly WebApplication _app;
     private readonly TestServer _server;
@@ -152,7 +155,8 @@ public sealed class BankHost : IAsyncDisposable
             foreach (var (loaded, instances) in parts)
             {
                 var slice = new ModuleRoutes(app);
-                foreach (var module in instances) module.Map(slice);
+                IEndpointRouteBuilder target = loaded.Name == LabName ? slice.MapGroup("/lab") : slice;
+                foreach (var module in instances) module.Map(target);
                 Publish(slice, loaded.Name);
                 app.Services.GetRequiredService<FunctionsHost>().Register(loaded.Assembly);
             }
@@ -223,7 +227,7 @@ public sealed class BankHost : IAsyncDisposable
         {
             telemetry.Add(new RequestTrace(trace.TraceId, http.Request.Method, http.Request.Path + http.Request.QueryString.ToString(),
                 (http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText, http.Response.StatusCode, trace.Elapsed,
-                clock.GetUtcNow().UtcDateTime, http.User.FindFirst("name")?.Value, trace.Spans, trace.Error));
+                clock.GetUtcNow().UtcDateTime, http.User.FindFirst("name")?.Value, trace.Spans, trace.Error, http.RequestServices.GetRequiredService<BankHostOptions>().Version));
         }
     }
 

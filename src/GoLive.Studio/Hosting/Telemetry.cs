@@ -9,7 +9,7 @@ namespace GoLive.Studio.Hosting;
 /// <param name="Kind">sql, http, event or handler.</param>
 public sealed record TraceSpan(string Kind, string Name, string Target, double StartMs, double DurationMs, bool Failed, string? Detail);
 
-public sealed record RequestTrace(string TraceId, string Method, string Path, string? Route, int Status, double Ms, DateTime At, string? Caller, IReadOnlyList<TraceSpan> Spans, string? Error);
+public sealed record RequestTrace(string TraceId, string Method, string Path, string? Route, int Status, double Ms, DateTime At, string? Caller, IReadOnlyList<TraceSpan> Spans, string? Error, string Version);
 
 /// <param name="Properties">The named values of a structured log message.</param>
 public sealed record LogEntry(DateTime At, string Level, string Category, string Message, string? Template, IReadOnlyDictionary<string, string?> Properties, string? Exception, string? TraceId);

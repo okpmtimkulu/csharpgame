@@ -30,7 +30,8 @@ hints:
 learn: >
   This is double-entry bookkeeping, and it has worked since 1494. The single SaveChangesAsync matters: it wraps all four
   writes in one database transaction, so a crash in the middle leaves the books balanced. Did you check for negative
-  amounts? Transferring minus R5 000 is how you take money out of someone's savings.
+  amounts? Transferring minus R5 000 is how you take money out of someone's savings. One weakness is left in most
+  solutions, and it only shows when two requests arrive at the same moment. It will find you in the last sprint.
 tech: [csharp, dotnet, rest, efcore, sql]
 unlocks: phone:transfer
 unlockText: Transfers between accounts

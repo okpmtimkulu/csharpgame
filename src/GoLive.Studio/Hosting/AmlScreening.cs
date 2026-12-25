@@ -52,7 +52,14 @@ internal sealed class AmlScreeningWorker(AmlQueue queue, IServiceScopeFactory sc
         if (rules.Count == 0) return;
 
         var db = scope.ServiceProvider.GetRequiredService<BankDb>();
-        if (await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct) is not { } payment) return;
+        var payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
+        for (var i = 0; payment is null && i < 5; i++)
+        {
+            // It was saved inside a transaction that has not been committed yet.
+            await Task.Delay(100, ct);
+            payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
+        }
+        if (payment is null) return;
         var since = payment.CreatedAt.AddDays(-7);
         var history = await db.Payments.AsNoTracking()
             .Where(p => p.ClientId == payment.ClientId && p.Id != id && p.CreatedAt >= since && p.CreatedAt <= payment.CreatedAt)
