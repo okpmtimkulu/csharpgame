@@ -1,0 +1,38 @@
+title: Can I afford it?
+service: lending-service
+xp: 240
+from: Grace, compliance
+story: >
+  Naledi wants a personal loan to refit the shop. The National Credit Act says we must check that a client can afford a
+  loan before we offer it. Getting this wrong is called reckless lending, and the fines are large. Ask the credit bureau,
+  do the maths, give a clear answer.
+criteria:
+  - "POST /loans/quote takes { amount, termMonths, netIncome }. Amounts from R5 000 to R500 000 and terms from 6 to 72 months, or 400"
+  - "The credit report comes from the bureau, with the ID number in the body and never in a URL"
+  - "Score 700 and up pays 10.5% a year, 650 and up pays 13%, 600 and up pays 17%"
+  - "A score below 600, or any default, is \"Declined\" with reason \"credit record\""
+  - "If the instalment plus existing monthly obligations is more than 45% of net income, it is \"Declined\" with reason \"affordability\""
+  - "The answer has decision, reason, rate, instalment and totalRepayable, with money rounded to 2 decimals"
+  - "If the bureau is down, answer 502 or 503. Never guess"
+toolbox:
+  - name: "Credit bureau: POST v1/reports"
+    note: "Client name \"credit-bureau\". Body: { idNumber }. Answers { score, monthlyObligations, defaults }."
+  - name: Client.IdNumber
+    note: "Load it from db.Clients using me.Id."
+  - name: The instalment formula
+    note: "With monthly rate r and n months, the instalment is amount × r ÷ (1 − (1 + r)⁻ⁿ)."
+    code: "var growth = 1m; for (var i = 0; i < n; i++) growth *= 1 + r;  // (1 + r)^n"
+  - name: A switch expression
+    code: "var rate = score switch { >= 700 => 10.5m, >= 650 => 13m, _ => 17m };"
+    note: Reads like the table of rules it came from.
+hints:
+  - "r is the yearly rate divided by 12 and by 100. For 10.5% that is 0.00875."
+  - "Dividing by growth is the same as multiplying by (1 + r) to the power of minus n, so the instalment is amount * r / (1 - 1 / growth)."
+  - "Round the instalment to 2 decimals first. totalRepayable is the rounded instalment times the number of months."
+learn: >
+  Building the power with decimals in a loop looks old-fashioned next to Math.Pow, but Math.Pow works in double, and a
+  regulator can ask you to explain every cent. Returning the reason with the decision is also the law: a declined client
+  has the right to know why. Compare that with the account opening ticket, where the law says the opposite.
+tech: [csharp, dotnet, rest, integration, security]
+unlocks: phone:loans
+unlockText: Loan quotes, and the credit desk

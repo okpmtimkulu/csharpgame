@@ -1,0 +1,44 @@
+title: Follow the money
+service: aml-engine
+xp: 220
+from: Grace, compliance
+story: >
+  Payments of R50 000 and up get reported automatically. Criminals know that, so they send R49 000. And another. And
+  another. That is called structuring, and right now we would not notice it. The screening engine is running and waiting
+  for rules. Write two.
+criteria:
+  - "StructuringRule has code STRUCTURING. It fires when this payment and at least two others in the last 24 hours are each from R40 000 up to, but not including, R50 000"
+  - "VelocityRule has code VELOCITY. It fires when there are more than 10 payments in the last hour, counting this one"
+  - "A finding has the rule's code, a score from 1 to 100 and a reason a human can read"
+  - "Ordinary payments produce no finding"
+  - "Both rules are registered as IAmlRule, so the engine finds them"
+toolbox:
+  - name: IAmlRule
+    note: "The strategy pattern: one interface, many rules. The engine asks for every IAmlRule and runs them all."
+  - name: context.Payment and context.History
+    note: The payment being screened, and the client's other payments from the past week, newest first.
+  - name: services.AddSingleton<IAmlRule, StructuringRule>()
+    note: Registers a rule. Do this in ConfigureServices. Registering the same interface twice adds, it does not replace.
+hints:
+  - "Start with a helper that says whether an amount is just under the threshold: amount is >= 40_000m and < 50_000m."
+  - "If this payment is not in that range, return null straight away. Otherwise count the history in range with At > context.Payment.At.AddHours(-24)."
+  - "Compare against context.Payment.At, not the current time. The engine may be screening an older payment."
+learn: >
+  The next rule, and compliance always has a next rule, is a new class and one line of registration. Nothing that already
+  works gets touched. That is the open-closed principle doing its job. The rules also have no database and no clock, so
+  each one can be tested in microseconds. That is what makes them safe to change every month.
+tech: [csharp, dotnet, aml, testing, microservices]
+unlocks: backoffice:aml
+unlockText: Live alerts in the AML monitor
+wingman:
+  say: Two tidy rules, both registered. The structuring one counts everything between 40 and 50 thousand in the last day.
+  good: false
+  options:
+    - "It uses > where the threshold needs >=, so R40 000 exactly slips through"
+    - "It does not check that the current payment is itself suspicious, so buying coffee can raise an alert"
+    - "The rules are registered twice"
+    - "Nothing. This is safe to ship"
+  answer: 1
+  explain: >
+    After three large payments, every small one that day would raise the same alert. An analyst has to read each of those.
+    False positives are what make real AML systems expensive, and what makes people stop reading the alerts.

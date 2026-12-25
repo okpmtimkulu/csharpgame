@@ -28,8 +28,8 @@ public sealed class QuestTests
     public async Task The_reference_solution_passes_every_test_and_the_quality_gate(string id)
     {
         var (issues, tests) = await TryAsync(id, Catalog.Find(id)!.Solution);
-        Assert.Empty(tests.Where(t => !t.Passed).Select(t => $"{t.Name}: {t.Message}"));
-        Assert.Empty(issues.Select(i => $"{i.Line}: {i.Code} {i.Message}"));
+        Assert.True(tests.All(t => t.Passed), string.Join("\n", tests.Where(t => !t.Passed).Select(t => $"{t.Name}: {t.Message}")));
+        Assert.True(issues.Count == 0, string.Join("\n", issues.Select(i => $"{i.Line}: {i.Code} {i.Message}")));
     }
 
     [Theory, MemberData(nameof(CSharpQuests))]

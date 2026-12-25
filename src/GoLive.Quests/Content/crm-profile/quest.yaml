@@ -1,0 +1,47 @@
+title: Meet your private banker
+service: clients-service
+xp: 180
+from: Lindiwe, product owner
+story: >
+  What makes us a private bank is that every client has a human being who knows their name. That relationship lives in
+  Dynamics 365, where the bankers work all day. Bring it into the app: the client's profile, and the banker who looks
+  after them.
+criteria:
+  - "GET /profile returns { fullName, email, mobile, segment, banker: { name, email, phone } }"
+  - "The data comes from Dynamics 365, using the contact id in the access token"
+  - "One call to the CRM is enough"
+  - "Ask only for the columns you need. The ID number must never leave the CRM"
+  - "If the CRM does not know the contact, answer 404. If the CRM is down, answer 502 or 503, not 500"
+toolbox:
+  - name: http.CreateClient("crm")
+    note: "Dynamics 365, through the Dataverse Web API. Paths start with api/data/v9.2/."
+  - name: "contacts(<id>)?$select=...&$expand=..."
+    note: "Columns: fullname, emailaddress1, mobilephone, kpb_segment. Expand owninguser to get the banker: fullname, internalemailaddress, address1_telephone1."
+    code: 'contacts({me.CrmContactId})?$select=fullname&$expand=owninguser($select=fullname)'
+  - name: '[property: JsonPropertyName("emailaddress1")]'
+    note: Maps a CRM column to a friendlier property name on a record.
+  - name: Try it first
+    note: "Open Back office, then CRM, to see the contact you are about to read."
+hints:
+  - "Make two private records that match the CRM's JSON, one for the contact and one for the user, and a third for your own answer."
+  - "Use GetAsync, not GetFromJsonAsync, so you can look at response.StatusCode before reading the body."
+  - "NotFound becomes Results.NotFound(). Any other failure becomes Results.Problem(statusCode: 502). Then ReadFromJsonAsync and map."
+learn: >
+  This is an anti-corruption layer: the CRM's column names stop at the edge of your service, and the app only sees names
+  that make sense to it. When the bank replaces its CRM, and banks do, one file changes. $select is not only about speed. Data you
+  never fetch is data you can never leak.
+tech: [csharp, dotnet, rest, d365, integration, microservices]
+unlocks: phone:profile
+unlockText: Profile, private banker, and the CRM in the back office
+wingman:
+  say: Reads the contact, maps it, returns it. I even passed along the raw CRM error so it's easy to debug.
+  good: false
+  options:
+    - "It makes too many calls to the CRM"
+    - "It fetches every column, including the ID number, and a CRM outage turns into a 500"
+    - "It uses GET where the CRM needs POST"
+    - "Nothing. This is safe to ship"
+  answer: 1
+  explain: >
+    Without $select the CRM sends everything it has on the client, including their ID number, into your service's memory and
+    traces. And EnsureSuccessStatusCode throws, so an outage in one system shows up as a crash in yours.

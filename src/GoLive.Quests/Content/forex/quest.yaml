@@ -1,0 +1,34 @@
+title: Dollars, but only for a minute
+service: fx-service
+xp: 240
+from: Marcus, solution architect
+story: >
+  Naledi is off to a food fair in Lisbon and wants foreign currency. Rates move all the time, so we give her a quote that
+  is good for sixty seconds. Treasury charges us for every rate we look up, so do not ask them twice for something you
+  already know.
+criteria:
+  - "POST /fx/quotes takes { currency, randAmount } and answers 200 with { quoteId, currency, rate, foreignAmount, expiresAt }"
+  - "The client's rate is Treasury's mid rate plus 0.5%, rounded to 4 decimals. foreignAmount is randAmount divided by the rate, rounded to 2"
+  - "A rate is reused for 30 seconds before Treasury is asked again"
+  - "POST /fx/quotes/{id}/accept within 60 seconds debits the private bank account and answers 200"
+  - "A quote older than 60 seconds answers 410 Gone. An unknown quote, or another client's, answers 404. A used one answers 409"
+  - "An unknown currency or an amount of zero or less answers 400"
+toolbox:
+  - name: "Treasury: GET v1/rates/USDZAR"
+    note: "Client name \"treasury\". Answers { pair, mid, asOf }, or 404 for a pair it does not trade."
+  - name: IMemoryCache cache
+    note: "Short-lived storage inside the service. Needs using Microsoft.Extensions.Caching.Memory."
+    code: "cache.Set(key, value, TimeSpan.FromSeconds(30)); cache.TryGetValue(key, out decimal rate)"
+  - name: TimeProvider clock
+    note: "Work out expiry with clock.GetUtcNow(). The tests move this clock forward."
+hints:
+  - "Two different lifetimes: cache the mid rate for 30 seconds, and keep the quote for longer than 60, perhaps 10 minutes. Otherwise an expired quote looks unknown."
+  - "Store a Quote record in the cache with the client id and ExpiresAt. When accepting, check client, then expiry, then whether it was used."
+  - "To mark a quote as used, keep it in the cache with a Used flag set to true."
+learn: >
+  Caching is always a decision about how wrong you are willing to be, and for how long. Thirty seconds is fine for a rate with a
+  margin on top, and would be terrible for a balance. This cache lives in one server's memory. With three replicas a quote
+  made on one is unknown to the others, so production would use Redis. Keep that in mind for the architecture board.
+tech: [csharp, dotnet, rest, caching, performance, integration]
+unlocks: phone:forex
+unlockText: Foreign exchange, and the treasury desk

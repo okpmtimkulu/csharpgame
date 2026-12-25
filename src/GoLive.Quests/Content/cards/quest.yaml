@@ -1,0 +1,32 @@
+title: Freeze!
+service: cards-service
+xp: 180
+from: Lindiwe, product owner
+story: >
+  Naledi left her card in a taxi. She has about ninety seconds before someone tries it at a petrol station. She needs one
+  button that freezes the card, and it has to be true when we tell her it is frozen. The card management system decides
+  whether plastic works. Our database only remembers what we asked for.
+criteria:
+  - "GET /cards lists the client's cards with id, nickname, last4, kind, isFrozen and dailyLimit"
+  - "PATCH /cards/{id} takes { isFrozen, dailyLimit }. Both are optional, and leaving one out keeps its value"
+  - "The change goes to the card management system first, as status ACTIVE or BLOCKED plus the daily limit"
+  - "If that call fails, answer 502 or 503 and change nothing on our side"
+  - "A limit below 0 or above 50 000 answers 400. Another client's card answers 404"
+toolbox:
+  - name: "Card management: PUT v1/cards/<id>"
+    note: "Client name \"card-management\". Body: { status, dailyLimit }. status is ACTIVE or BLOCKED."
+  - name: bool? and decimal?
+    note: "Nullable properties on the request record. null means the caller did not send it."
+  - name: request.IsFrozen ?? card.IsFrozen
+    note: Uses the new value when there is one, and the old value when there is not.
+hints:
+  - "Work out the new values into two local variables. Do not touch the card yet."
+  - "Call the card system with PutAsJsonAsync. If it fails, return a Problem with 502 before changing anything."
+  - "Then set card.IsFrozen and card.DailyLimit, save, and return the updated card."
+learn: >
+  With two systems and no shared transaction, the order of the writes is your safety net. Call the outside system first and a failure
+  leaves both sides as they were. If your own save fails after that, the card is frozen while the app shows it active.
+  That is wrong, but it is wrong in the safe direction. Choosing which way to fail is a design decision.
+tech: [csharp, dotnet, rest, integration, microservices]
+unlocks: phone:cards
+unlockText: Card controls, and card management in the back office

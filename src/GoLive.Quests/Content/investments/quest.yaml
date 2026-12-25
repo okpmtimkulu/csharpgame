@@ -1,0 +1,45 @@
+title: Six prices, no waiting
+service: wealth-service
+xp: 200
+from: Lindiwe, product owner
+story: >
+  Naledi's portfolio screen takes almost a second to open. The market data feed prices one share at a time, and each
+  answer takes 120 milliseconds. She has six shares. You can do the sum. And when one share is suspended from trading,
+  the entire screen goes blank.
+criteria:
+  - "GET /investments returns { totalValue, totalCost, gain, holdings }"
+  - "Each holding has symbol, name, units, price, value, gain and available"
+  - "Prices are fetched at the same time. Six holdings finish in under half a second"
+  - "If one price cannot be fetched, that holding has available false and price, value and gain null. The rest still works"
+  - "Totals only include holdings that have a price"
+toolbox:
+  - name: "Market data: GET v1/prices/KARO"
+    note: "Client name \"market-data\". Answers { symbol, price }."
+  - name: Task.WhenAll(tasks)
+    note: "Waits for many tasks together. Start them all first, then wait once."
+    code: "var results = await Task.WhenAll(items.Select(i => LoadAsync(i)));"
+  - name: One DbContext, one query at a time
+    note: "BankDb cannot be shared between parallel tasks. Load the holdings first, then go parallel for the HTTP calls."
+hints:
+  - "Write a private method, PriceAsync(client, symbol, ct), that returns decimal? and gives null when the response is not successful."
+  - "var prices = await Task.WhenAll(holdings.Select(h => PriceAsync(client, h.Symbol, ct))); the results come back in the same order."
+  - "Combine them with holdings.Zip(prices, (h, price) => ...). For the totals, filter on available first."
+learn: >
+  Six calls of 120 ms in a row take 720 ms. Together they take 120. The CPU had nothing to do in either case, it was only waiting,
+  and async is about not wasting a thread on waiting. The second half of the ticket is graceful degradation. Five prices and a gap
+  are far more useful to a client than an error page.
+tech: [csharp, dotnet, performance, resilience, integration]
+unlocks: phone:investments
+unlockText: The investment portfolio
+wingman:
+  say: Classic fix. Fire all the requests at once with Task.WhenAll. Six times faster.
+  good: false
+  options:
+    - "It is still sequential, because each call is awaited in a loop"
+    - "It shares BankDb between parallel tasks"
+    - "One failed price makes Task.WhenAll throw, so one suspended share blanks the screen"
+    - "Nothing. This is safe to ship"
+  answer: 2
+  explain: >
+    GetFromJsonAsync throws on a 503, and Task.WhenAll passes that exception on, losing the five answers that arrived. It is
+    faster, and exactly as fragile as before. Handle the failure inside each task.

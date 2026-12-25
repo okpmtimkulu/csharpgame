@@ -1,0 +1,48 @@
+title: The CRM is having a day
+service: clients-service
+xp: 260
+type: bug
+from: Anele, platform engineering
+story: >
+  Clients can message their banker from the app, and each message becomes a case in Dynamics 365. The CRM answers 503 a
+  few times a day, usually for less than a second, and the message is lost. Clients think we are ignoring them. Make it
+  survive a hiccup, without ever creating the same case twice.
+criteria:
+  - "POST /messages takes { subject, body }, creates a CRM case for the client and answers 201 with { id }"
+  - "GET /messages lists the client's cases, newest first, with id, subject, body, reply and createdAt"
+  - "A 503, 429 or 408 from the CRM is retried, up to 3 attempts in total, waiting longer each time"
+  - "Other errors are not retried"
+  - "When all attempts fail, answer 503 with a Retry-After header"
+  - "If the CRM saved the case but its answer got lost, the retry must not create a second one"
+toolbox:
+  - name: DelegatingHandler
+    note: "Middleware for outgoing calls. Override SendAsync, and call base.SendAsync to pass the request on. You may call it more than once."
+  - name: 'services.AddHttpClient("crm").AddHttpMessageHandler<RetryHandler>()'
+    note: "Puts your handler in front of every CRM call in the bank. Register it first with services.AddTransient<RetryHandler>()."
+  - name: PATCH with your own id
+    note: "PATCH incidents(<guid>) creates the case, or updates it if that id already exists. POST creates a new one every time."
+  - name: http.Response.Headers.RetryAfter = "30"
+    note: "Set it on the HttpContext before you return the 503."
+hints:
+  - "In RetryHandler, loop with an attempt counter. Return the response when it is not transient, or when this was attempt 3."
+  - "Between attempts: await Task.Delay(TimeSpan.FromMilliseconds(100 * attempt), ct). Dispose the failed response first."
+  - "Create the Guid once, in the endpoint, and use PATCH. Every retry then repeats the same id, and the CRM treats it as the same case."
+learn: >
+  Retrying is only safe when the operation is idempotent, and that is the lesson hidden in this ticket. You made it so by
+  choosing the id yourself. In a real project you would reach for Microsoft.Extensions.Http.Resilience, which adds
+  jitter, timeouts and a circuit breaker. Now you know what it does for you, and what it cannot do for you.
+tech: [csharp, dotnet, d365, integration, resilience, microservices]
+unlocks: phone:messages
+unlockText: Messages to your banker. Answer them from the CRM
+wingman:
+  say: Retry three times with a growing delay, give up politely. Textbook.
+  good: false
+  options:
+    - "It retries 404 and 400 responses too"
+    - "It uses POST, so a lost answer followed by a retry creates two cases"
+    - "It waits the same time between attempts"
+    - "Nothing. This is safe to ship"
+  answer: 1
+  explain: >
+    The handler is good. The bug is in the endpoint: POST creates a new case each time it runs, so when the CRM saves the
+    case and then drops the connection, the retry saves another. Resilience code turned a small problem into a duplicate.

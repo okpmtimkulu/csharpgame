@@ -1,0 +1,36 @@
+title: A card that runs your code
+service: cards-service
+xp: 240
+from: Marcus, solution architect
+story: >
+  Here is the feature people will talk about at a braai. Naledi's card runs code on every purchase. Before the money moves
+  it can say no, and afterwards it can do something useful. She has sent you her wish list. Write the program, ship it,
+  and then tap the card at a few merchants to see what happens.
+criteria:
+  - "Gambling, merchant category 7995, is declined"
+  - "A purchase outside South Africa is declined unless travel mode is on"
+  - "A purchase that would take today's spending over the daily limit is declined"
+  - "From 23:00 up to 05:00 in Johannesburg, anything over R1 000 is declined"
+  - "Everything else is approved, and every decline has a reason"
+  - "After an approved rand purchase, round up to the next R10 and return the difference. R84.50 returns 5.50, R90.00 returns 0"
+  - "The program is registered as ICardProgram"
+toolbox:
+  - name: ICardProgram
+    note: "BeforeTransaction decides. AfterTransaction returns the amount to sweep into savings."
+  - name: CardDecision.Approve() and CardDecision.Decline("reason")
+    note: The two possible answers.
+  - name: swipe.At
+    note: "The time of the purchase in UTC. Johannesburg is always two hours ahead, with no daylight saving."
+  - name: amount % 10
+    note: What is left after dividing by ten.
+hints:
+  - "Write one if per rule and return a decline from each. Approve at the end."
+  - "var hour = swipe.At.AddHours(2).Hour; the night is hour >= 23 || hour < 5."
+  - "var remainder = swipe.Amount % 10; return remainder == 0 ? 0 : 10 - remainder. Return 0 when the currency is not ZAR."
+learn: >
+  Some private banks really do let clients run their own code on card authorisations. It works because the program is a pure
+  function: everything it needs comes in as arguments, and all it does is return an answer. That makes it fast, easy to test and
+  impossible to break anything else with. The time zone rule trips up most people, because servers run on UTC and clients do not.
+tech: [csharp, dotnet, testing]
+unlocks: phone:tap
+unlockText: Tap to pay, with your program deciding

@@ -226,7 +226,7 @@ public sealed partial class CrmSystem(Systems systems)
                 var parts = FilterPattern().Match(clause);
                 if (!parts.Success) return Bad($"This CRM only understands '<column> eq <value>' joined with 'and'. It could not read: {clause}");
                 var (column, expected) = (parts.Groups[1].Value, parts.Groups[2].Value.Trim('\''));
-                rows = rows.Where(r => string.Equals(r.Row[column]?.ToString(), expected, StringComparison.OrdinalIgnoreCase));
+                rows = rows.Where(r => string.Equals(r.Row[column]?.ToString().Trim('"'), expected, StringComparison.OrdinalIgnoreCase));
             }
         }
         if (int.TryParse(query["$top"], out var top)) rows = rows.Take(top);

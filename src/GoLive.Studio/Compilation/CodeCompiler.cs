@@ -48,7 +48,8 @@ public sealed class CodeCompiler
         var assemblyName = $"{name}-{Guid.NewGuid():N}";
         var (tree, compilation) = Prepare(source, assemblyName);
         var issues = Inspect(tree, compilation, ct);
-        if (issues.Any(i => i.Severity == "error")) return new CompileOutcome(null, issues);
+        // Quality findings block a release, not a test run.
+        if (issues.Any(i => i is { Severity: "error", Source: not "quality" })) return new CompileOutcome(null, issues);
 
         var guarded = CSharpSyntaxTree.Create((CSharpSyntaxNode)new LoopGuardRewriter().Visit(tree.GetRoot(ct)), ParseOptions, "Module.cs", System.Text.Encoding.UTF8);
         using var assembly = new MemoryStream();

@@ -7,3 +7,11 @@ sprints:
     title: Money moves
     goal: Transfers, payments and four-eyes approval
     quests: [transfers, beneficiaries, payments, approvals]
+  - id: connected
+    title: Connected
+    goal: x
+    quests: [crm-profile, onboarding, aml-rules, messages]
+  - id: private
+    title: Private
+    goal: x
+    quests: [cards, programmable-card, forex, investments, loans]

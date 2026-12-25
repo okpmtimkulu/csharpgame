@@ -1,0 +1,37 @@
+title: Open an account in three minutes
+service: clients-service
+xp: 260
+from: Grace, compliance
+story: >
+  Becoming a client still takes nine days and a branch visit. Marketing wants three minutes. I want to stay out of
+  prison. We can both win: screen every applicant with the KYC service, and only then create anything. The law on this is
+  FICA, and it does not have a "ship now, fix later" clause.
+criteria:
+  - "POST /onboarding takes { fullName, idNumber, email } and needs no sign-in"
+  - "An invalid ID number or a blank name answers 400, before any other system is called"
+  - "Every applicant is screened by the KYC service"
+  - "Sanctions Hit or identity Mismatch: answer 200 with status \"Declined\". Create nothing, and do not say why"
+  - "A politically exposed person: answer 202 with status \"Referred\". Create a CRM contact and a case for a banker, but no account"
+  - "Everyone else: create a CRM contact, a Client and a PrivateBank account, and answer 201 with status \"Approved\" and the accountNumber"
+  - "Someone who is already a client answers 409"
+toolbox:
+  - name: SouthAfricanId.IsValid(text)
+    note: Checks length, date and check digit.
+  - name: "KYC: POST v1/verifications"
+    note: "Client name \"kyc\". Body: { fullName, idNumber }. Answers { verificationId, identity, sanctions, pep, risk }."
+  - name: "CRM: PATCH api/data/v9.2/contacts(<new guid>)"
+    note: "Creates the contact with an id you choose. Columns: fullname, emailaddress1, governmentid."
+    code: 'await crm.PatchAsJsonAsync($"api/data/v9.2/contacts({id})", new { fullname = "..." }, ct)'
+  - name: "CRM: PATCH api/data/v9.2/incidents(<new guid>)"
+    note: "Creates a case. Needs title, and \"customerid_contact@odata.bind\" set to /contacts(<id>). Use a Dictionary<string, object> for the body, because of the @ in the name."
+hints:
+  - "Order matters: validate, check for an existing client, screen, decide. Only then create, starting with the CRM contact."
+  - "Write the decision as a switch over the KYC result so every outcome is visible in one place."
+  - "Save the Client first so it gets an Id, then use that to build a unique account number, such as $\"1004{client.Id:D7}\"."
+learn: >
+  Declining without a reason feels rude, but letting someone find out they were reported is called tipping off, and in
+  South Africa that is an offence under FICA. Rules like this never show up in an API spec. That is why the compliance officer
+  sits with the team, and why "translating business requirements" is in the job description.
+tech: [csharp, dotnet, rest, kyc, d365, integration, microservices, security]
+unlocks: phone:onboarding
+unlockText: Account opening, and the KYC desk in the back office

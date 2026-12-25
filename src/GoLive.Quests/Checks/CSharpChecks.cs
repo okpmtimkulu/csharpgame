@@ -14,7 +14,21 @@ public static partial class CSharpChecks
         ["beneficiaries"] = Beneficiaries(),
         ["payments"] = Payments(),
         ["approvals"] = Approvals(),
+        ["crm-profile"] = CrmProfile(),
+        ["onboarding"] = Onboarding(),
+        ["aml-rules"] = AmlRules(),
+        ["messages"] = Messages(),
+        ["cards"] = Cards(),
+        ["programmable-card"] = ProgrammableCard(),
+        ["forex"] = Forex(),
+        ["investments"] = Investments(),
+        ["loans"] = Loans(),
     };
+
+    private static void MustBeUnavailable(Reply reply, string system)
+    {
+        if (reply.Status is not (502 or 503)) throw new CheckFailedException($"{system} was down, so the client should get 502 or 503. They got {Reply.Describe(reply.Status)}.");
+    }
 
     private static BankTestCase It(string name, Func<BankTest, Task> body, bool bonus = false) => new(name, TestKind.Integration, body, bonus);
     private static BankTestCase Unit(string name, Func<BankTest, Task> body, bool bonus = false) => new(name, TestKind.Unit, body, bonus);
