@@ -1,0 +1,49 @@
+title: Double tap
+kind: angular
+language: typescript
+file: quick-pay.ts
+service: kestrel-web
+xp: 240
+from: Lindiwe, product owner
+story: >
+  Naledi pays the same three people every month, and does not want to walk through five screens for it. Build one small
+  form for the home screen. Then imagine someone on a slow connection, tapping Pay again and again because nothing seems to happen.
+criteria:
+  - "Load the beneficiaries from /bank/beneficiaries and offer them in a <select>"
+  - "Fields: beneficiary, amount and reference. Amount must be at least 0.01, and the reference at most 20 characters"
+  - "The Pay button is disabled while the form is invalid, and while a payment is on its way"
+  - "Pay sends POST /bank/payments with { fromAccountId, beneficiaryId, amount, reference, rail: \"eft\" } and an Idempotency-Key header. Use account 1"
+  - "If it fails, show the reason with role=\"alert\". Trying again sends the same key"
+  - "If it works, show a message with role=\"status\" and use a new key for the next payment"
+toolbox:
+  - name: inject(NonNullableFormBuilder).group({ ... })
+    note: "Describes the form in code: a start value and validators for each field."
+    code: "amount: [0, [Validators.required, Validators.min(0.01)]]"
+  - name: "[formGroup]=\"form\" and formControlName=\"amount\""
+    note: "Connects the template to the form. Import ReactiveFormsModule."
+  - name: crypto.randomUUID()
+    note: "Makes an id nobody has used before. It is part of the browser."
+  - name: "[ngValue]=\"b.id\""
+    note: "On an <option>. Keeps the number a number. With value it turns into text."
+hints:
+  - "Keep the key in a field: private key = crypto.randomUUID(). Only replace it after a success."
+  - "sending = signal(false), and in the template [disabled]=\"form.invalid || sending()\". Also start pay() with: if (this.form.invalid || this.sending()) return;"
+  - "The error handler receives an HttpErrorResponse. The API sends problem details, so the reason is in error.error?.detail."
+learn: >
+  This form and your payments endpoint are two halves of one promise. The button stops most double taps, and the key catches
+  the rest: the retry after a timeout, the second tab, the phone that lost its signal. Neither half is enough on its own.
+tech: [angular, typescript, ux, rest]
+unlocks: phone:ng-quick-pay
+unlockText: Quick pay on the home screen
+wingman:
+  say: I generate the key inside pay(), so that every request has a unique one. Unique is good, right?
+  good: false
+  options:
+    - "Yes. Every request needs its own key"
+    - "The key should be the client's id number"
+    - "A retry gets a new key, so the bank sees a new payment and pays twice"
+    - "Keys should be created by the server"
+  answer: 2
+  explain: >
+    The key belongs to the intention to pay, not to the request. If the answer gets lost and the client taps again, it must
+    be the same key, or the server has no way to know that it is the same payment.

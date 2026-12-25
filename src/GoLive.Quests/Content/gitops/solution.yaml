@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kestrel-bank
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://dev.azure.com/kestrel/bank/_git/platform
+    targetRevision: main
+    path: k8s/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bank
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: kestrel-bank
+  namespace: bank
+spec:
+  replicas: 3
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kestrel-bank
+  strategy:
+    canary:
+      steps:
+        - setWeight: 10
+        - pause:
+            duration: 5m
+        - analysis:
+            templates:
+              - templateName: error-rate
+        - setWeight: 50
+        - pause:
+            duration: 5m

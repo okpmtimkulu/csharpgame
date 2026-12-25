@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kestrel Private Bank</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #25303b; background: #f3f5f6; }
+    a { display: inline-flex; align-items: center; min-height: 44px; }
+    header { background: #25303b; padding: .5rem 1.25rem; }
+    header a { color: #fff; padding-right: 1.25rem; }
+    main { max-width: 75rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    h1 { font-size: clamp(2.25rem, 7vw, 4.5rem); line-height: 1.05; margin: 0 0 1rem; max-width: 16ch; text-wrap: balance; }
+    .intro { font-size: 1.125rem; color: #55636f; max-width: 40rem; }
+    img { display: block; width: 100%; max-width: 56rem; height: auto; margin: 2rem 0; }
+    .offers { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+    .offer { background: #fff; border-radius: .75rem; padding: 1.5rem; }
+    .offer h2 { margin: 0 0 .5rem; }
+    .offer p { margin: 0 0 .5rem; }
+    .offer a { color: #a6492a; font-weight: 600; }
+    footer { padding: 1.5rem 1.25rem 3rem; text-align: center; color: #55636f; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav><a href="#offers">Offers</a><a href="#contact">Contact</a></nav>
+  </header>
+  <main>
+    <h1>Banking that hovers, so you don't have to</h1>
+    <p class="intro">One private banker, one app, and a card you can program. Everything else is somebody else's job.</p>
+    <img src="/kestrel.svg" alt="A kestrel hovering over a field">
+    <section class="offers" id="offers">
+      <article class="offer"><h2>Private account</h2><p>One monthly fee, and no fee for anything else.</p><a href="#private">See what is included</a></article>
+      <article class="offer"><h2>Programmable card</h2><p>Write the rules for your own card, in C#.</p><a href="#card">Read how it works</a></article>
+      <article class="offer"><h2>Forex in rands</h2><p>Send money abroad at a rate you can check.</p><a href="#forex">Get a quote</a></article>
+    </section>
+  </main>
+  <footer id="contact">Kestrel Private Bank is a fictional bank.</footer>
+</body>
+</html>

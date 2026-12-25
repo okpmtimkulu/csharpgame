@@ -1,0 +1,39 @@
+title: Three of everything
+kind: infra
+language: yaml
+file: deployment.yaml
+service: platform
+xp: 220
+from: Anele, platform engineering
+story: >
+  There is one copy of the bank running. When it restarts, the bank is closed. Yesterday it ran out of memory and took
+  its neighbours down with it. Describe what we want to Kubernetes, properly this time, and let it keep things that way.
+criteria:
+  - "At least 3 replicas"
+  - "A readinessProbe and a livenessProbe, both calling GET /health on port 8080"
+  - "CPU and memory requests, and a memory limit"
+  - "Rolling updates with maxUnavailable 0, so clients never notice a deployment"
+  - "The database password comes from a Secret, not from this file"
+  - "The container runs as non-root and cannot gain privileges"
+  - "The image has an exact tag"
+  - "Extra: a read-only root file system, and replicas spread over availability zones"
+toolbox:
+  - name: readinessProbe
+    note: "Fails: stop sending requests to this pod. Use it for \"not ready yet\"."
+  - name: livenessProbe
+    note: "Fails: restart this pod. Use it for \"stuck for good\"."
+  - name: valueFrom.secretKeyRef
+    note: "Reads an environment variable from a Secret, given its name and key."
+  - name: securityContext
+    note: "runAsNonRoot: true and allowPrivilegeEscalation: false, on the container."
+hints:
+  - "Under spec: replicas: 3, and strategy with type: RollingUpdate and rollingUpdate with maxUnavailable: 0 and maxSurge: 1."
+  - "A probe looks like readinessProbe: httpGet: path: /health, port: 8080. Give the liveness probe a longer periodSeconds, so a slow minute does not become a restart."
+  - "resources: requests: cpu: 100m, memory: 256Mi, and limits: memory: 512Mi."
+learn: >
+  Readiness and liveness look alike and do very different things. If the liveness probe checks the database, one slow
+  database makes Kubernetes restart all your pods at once, and turns a slowdown into an outage. That is why /health in the first ticket
+  only says "I am alive". Memory has a limit because it cannot be shared out later. CPU can, so many teams leave that limit off.
+tech: [kubernetes, docker, devops, resilience, security]
+unlocks: ops
+unlockText: Three pods and rolling deployments

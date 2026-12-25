@@ -166,7 +166,7 @@ public sealed class BlockFile
         return text.Length > 0 ? new ConfigNode { Scalar = text, Line = line } : throw Error("A value is missing here.");
     }
 
-    private ConfigNode Object()
+    private ConfigNode Object(string? label = null)
     {
         var line = Line;
         _at++;
@@ -176,7 +176,7 @@ public sealed class BlockFile
             SkipSpace(true);
             if (Peek == ',') { _at++; continue; }
             if (End) throw new ConfigSyntaxException("This { is never closed.", line);
-            if (Peek == '}') { _at++; return new ConfigNode { Map = map, Line = line }; }
+            if (Peek == '}') { _at++; return new ConfigNode { Map = map, Line = line, Label = label }; }
 
             var key = Peek is '\'' or '"' ? Quoted()[1..^1] : Word();
             if (key.Length == 0) throw Error($"Expected a property name, but found '{Peek}'.");
@@ -185,9 +185,9 @@ public sealed class BlockFile
             if (Peek == _assign || (_assign == '=' && Peek == ':')) { _at++; value = Value(); }
             else if (_assign == '=')
             {
-                Labels();
+                var name = Labels().FirstOrDefault();
                 if (Peek != '{') throw Error($"'{key}' needs = and a value, or a {{ block }}.");
-                value = Object();
+                value = Object(name);
             }
             else throw Error($"'{key}' needs a colon and a value.");
 

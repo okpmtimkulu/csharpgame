@@ -1,0 +1,22 @@
+title: Black Friday
+kind: loadtest
+file: ""
+service: kestrel-bank
+xp: 500
+from: The whole team
+story: >
+  This is it. Marketing has sent the email, the pilot is over, and every client gets the app today. For the next
+  thirty seconds real requests will hit the code you wrote, all of it at the same time, and halfway through the CRM will
+  start to fail. There is nothing left to type. Either it holds, or it doesn't.
+criteria:
+  - "At least 99% of requests succeed. A polite 503 while the CRM is failing does not count against you"
+  - "95 out of 100 requests finish within 500 ms"
+  - "Not one unhandled exception"
+  - "The books still balance to the cent"
+learn: >
+  You took a bank from an empty screen to a system with a dozen services, seven back-office integrations, an
+  automated pipeline and a team that trusts it. That is the job. Go back to any ticket and improve it. Your next deployment is
+  one button away.
+tech: [performance, resilience, monitoring, microservices]
+unlocks: ops
+unlockText: The bank is live

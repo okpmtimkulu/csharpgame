@@ -1,0 +1,36 @@
+title: The monthly statement
+kind: sql
+language: sql
+file: Statement.sql
+service: bank-database
+xp: 180
+from: Lindiwe, product owner
+story: >
+  Naledi's accountant wants statements: money in, money out, and a running total next to each line. The running total is
+  where people reach for a loop in C#. You have a database that has been able to do this in one query since 2012.
+criteria:
+  - "One SELECT from dbo.Transactions, using the parameters @AccountId, @From and @To"
+  - "Columns, in order: PostedAt, Description, MoneyIn, MoneyOut, RunningTotal"
+  - "MoneyIn and MoneyOut are positive numbers, or NULL when they do not apply"
+  - "RunningTotal is the sum of every amount from the start of the period up to and including that line"
+  - "@From is included and @To is not, so months never overlap"
+  - "Oldest first. Two transactions in the same second still get their own running total"
+toolbox:
+  - name: dbo.Transactions
+    note: "Columns: Id, AccountId, PostedAt, Amount (negative for money out), Description, Category, Reference."
+  - name: CASE WHEN ... THEN ... END
+    note: Gives NULL when no branch matches.
+  - name: SUM(...) OVER (ORDER BY ...)
+    note: "A window function. It adds up the rows so far without collapsing them into one."
+    code: "SUM(Amount) OVER (ORDER BY PostedAt, Id ROWS UNBOUNDED PRECEDING)"
+hints:
+  - "Start with the filter and the first two columns, and run it. WHERE AccountId = @AccountId AND PostedAt >= @From AND PostedAt < @To."
+  - "MoneyIn is CASE WHEN Amount > 0 THEN Amount END. MoneyOut is CASE WHEN Amount < 0 THEN -Amount END."
+  - "Order the window by PostedAt, Id. Without Id, rows with the same time count as one step and share a total."
+learn: >
+  By default a window with ORDER BY uses RANGE, which treats ties as a single step. Two card payments in the same second
+  would both show the later total, and an accountant will find it. Adding Id, or writing ROWS, makes every line its own step.
+  The half-open range (>= and <) is the same kind of care: with BETWEEN, a payment at midnight lands on two statements.
+tech: [sql, performance]
+unlocks: phone:statements
+unlockText: Statements in the app, produced by your query

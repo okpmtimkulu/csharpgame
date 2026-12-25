@@ -1,0 +1,52 @@
+title: The number everyone looks at
+kind: angular
+language: typescript
+file: balance-card.ts
+service: kestrel-web
+xp: 200
+from: Lindiwe, product owner
+story: >
+  Ninety percent of visits to a banking app last eight seconds: open, look at the balance, close. That makes this the
+  most important component we have. It should also be possible to hide the numbers, because people check their balance
+  on trains.
+criteria:
+  - "Load the accounts with HttpClient from /bank/accounts, once, when the component starts"
+  - "List each account in an <li> with its name and balance, as rands and cents"
+  - "Show the total of all balances in an element with the class total"
+  - "A button says \"Hide balances\". After a tap no amounts are visible, and it says \"Show balances\""
+  - "While loading, show \"Loading\". If there are no accounts, show \"No accounts yet\""
+  - "If the request fails, show a message with role=\"alert\""
+toolbox:
+  - name: signal(0) and computed(() => ...)
+    note: "A signal holds a value. Read it by calling it, change it with set or update. A computed value follows the signals it reads."
+    code: "readonly total = computed(() => this.accounts().reduce((sum, a) => sum + a.balance, 0));"
+  - name: inject(HttpClient)
+    note: "get<Account[]>(url) returns an Observable. Nothing is sent until you subscribe."
+    code: "this.http.get<Account[]>('/bank/accounts').subscribe({ next: ..., error: ... })"
+  - name: "@for (a of accounts(); track a.id) { } @empty { }"
+    note: Repeats a piece of the template. Track tells Angular which item is which.
+  - name: "{{ amount | currency:'ZAR':'R ' }}"
+    note: "Formats money. Add CurrencyPipe to the imports of the component."
+hints:
+  - "Use one signal for the state: loading, ready or failed. In the template, @if (state() === 'loading') { ... } @else if ..."
+  - "Give the component hidden = signal(false), and the button (click)=\"hidden.set(!hidden())\"."
+  - "When hidden, leave the amounts out of the page, for example {{ hidden() ? '•••••' : (a.balance | currency:'ZAR':'R ') }}. If you only blur them with CSS, a screen reader still reads them out."
+learn: >
+  Signals are how modern Angular knows what changed. The template re-renders when a signal it reads gets a new value, with no
+  guessing by a change detector. If you know Angular 8, this replaces most BehaviorSubjects, and @for replaces *ngFor. The
+  HttpClient, dependency injection and components work as they always did.
+tech: [angular, typescript, ux]
+unlocks: phone:ng-balance
+unlockText: Your own component on the home screen
+wingman:
+  say: Simple is better. I load the accounts, list them, and blur the amounts with CSS when the client hides them.
+  good: false
+  options:
+    - "It is fine. Blurred is hidden."
+    - "The amounts are still in the page, so a screen reader reads them out and a copy and paste reveals them"
+    - "It should use an NgModule"
+    - "currency is not a real pipe"
+  answer: 1
+  explain: >
+    CSS changes how something looks, not whether it is there. Hidden means not rendered. It also has no error state, so when the
+    API is down the client sees "Loading" for ever.

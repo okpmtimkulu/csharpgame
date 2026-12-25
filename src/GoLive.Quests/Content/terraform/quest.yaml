@@ -1,0 +1,38 @@
+title: The other dialect
+kind: infra
+language: hcl
+file: messaging.tf
+service: platform
+xp: 220
+from: Marcus, solution architect
+story: >
+  The platform team writes Terraform, not Bicep, and they own the messaging layer your functions depend on. Their file has
+  no topic, no dead-letter queue, and keeps its state on somebody's laptop. Speak their language for a day.
+criteria:
+  - "The azurerm provider is pinned to a version, and state is kept in an azurerm backend"
+  - "The Service Bus namespace is at least Standard, because Basic has no topics, and needs TLS 1.2"
+  - "A topic called card-transactions, with a subscription called rewards"
+  - "The subscription gives up on a message after a limited number of deliveries, 10 or fewer, and dead-letters expired messages"
+  - "The key vault has purge protection and uses role-based access"
+  - "The location comes from a variable"
+  - "Extra: turn off local authentication on the namespace, so only managed identities can connect"
+toolbox:
+  - name: "backend \"azurerm\" { ... }"
+    note: "Inside the terraform block. Keeps state in a storage account, where the team shares it and it is locked during changes."
+  - name: azurerm_servicebus_subscription
+    note: "Has max_delivery_count and dead_lettering_on_message_expiration."
+  - name: azurerm_servicebus_topic.card_transactions.id
+    note: "Refers to another resource. Terraform works out the order from this."
+  - name: azurerm_key_vault
+    note: "Has purge_protection_enabled and rbac_authorization_enabled."
+hints:
+  - "terraform { required_providers { azurerm = { source = \"hashicorp/azurerm\", version = \"~> 4.0\" } } backend \"azurerm\" { ... } }, with each part on its own line."
+  - "resource \"azurerm_servicebus_topic\" \"card_transactions\" needs name and namespace_id. The subscription needs name, topic_id and max_delivery_count."
+  - "variable \"location\" { type = string }, and then location = var.location."
+learn: >
+  State is what Terraform believes exists. If it sits on one laptop, a second person's apply can delete your database, and
+  mean it. The dead-letter queue is just as practical: one message your function cannot read would otherwise be retried
+  forever, in front of all the good ones. Bicep has no state file, because it asks Azure directly. That is the main difference.
+tech: [terraform, azure, iac, servicebus, security]
+unlocks: ops
+unlockText: Messaging and secrets, described in code

@@ -1,0 +1,64 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: kestrel-production
+  - name: imageTag
+    value: $(Build.BuildId)
+
+stages:
+  - stage: Build
+    jobs:
+      - job: TestAndPackage
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              version: 10.0.x
+
+          - task: DotNetCoreCLI@2
+            displayName: Test the API
+            inputs:
+              command: test
+              arguments: --configuration Release --collect "XPlat Code Coverage"
+
+          - script: npm ci && npm test -- --watch=false
+            displayName: Test the Angular app
+            workingDirectory: web
+
+          - task: PublishCodeCoverageResults@2
+            inputs:
+              summaryFileLocation: $(Agent.TempDirectory)/**/coverage.cobertura.xml
+
+          - task: Docker@2
+            displayName: Build and push the image
+            inputs:
+              containerRegistry: kestrel-acr
+              repository: kestrel-bank
+              command: buildAndPush
+              dockerfile: Dockerfile
+              tags: $(imageTag)
+
+  - stage: Deploy
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: Production
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: KubernetesManifest@1
+                  inputs:
+                    action: deploy
+                    connectionType: azureResourceManager
+                    azureSubscriptionConnection: kestrel-azure
+                    azureResourceGroup: kestrel-bank
+                    kubernetesCluster: kestrel-aks
+                    manifests: k8s/*.yaml
+                    containers: kestrelbank.azurecr.io/kestrel-bank:$(imageTag)

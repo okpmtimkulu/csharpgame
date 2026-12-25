@@ -20,6 +20,8 @@ public sealed class ConfigNode
     public List<ConfigNode>? List { get; init; }
     public string? Scalar { get; init; }
     public int Line { get; init; }
+    /// <summary>The label of a nested Terraform block, such as <c>azurerm</c> in <c>backend "azurerm" { … }</c>.</summary>
+    public string? Label { get; init; }
 
     public bool Exists => Map is not null || List is not null || Scalar is not null;
     public string Text => Scalar ?? "";

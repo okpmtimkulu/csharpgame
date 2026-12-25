@@ -1,0 +1,37 @@
+title: From a phone to a boardroom screen
+kind: web
+language: html
+file: index.html
+service: kestrel-web
+xp: 180
+from: Lindiwe, product owner
+story: >
+  Marketing made a page for the launch on a very large monitor, and it looks wonderful on a very large monitor. Most of
+  our visitors come from a link in a text message. Make the page work at every width, for everybody, with nothing but HTML and CSS.
+criteria:
+  - "At 360 px wide nothing sticks out, and there is no sideways scrolling"
+  - "The three offers stand in one column on a phone, and side by side from 900 px"
+  - "Links and buttons are at least 44 px high, so that thumbs can hit them"
+  - "Text has a contrast of at least 4.5 to 1 against its background"
+  - "The page uses header, main and footer, one h1, and a lang on the html element"
+  - "The image has a text alternative"
+toolbox:
+  - name: "display: grid"
+    note: "With auto-fit and minmax the grid decides how many columns fit, without a media query."
+    code: "grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));"
+  - name: "@media (min-width: 56rem) { }"
+    note: "Rules for wide screens only. Start with the phone, and add to it."
+  - name: "font-size: clamp(2rem, 6vw, 4rem)"
+    note: "Grows with the screen, but never below or above the limits."
+  - name: "max-width: 100%"
+    note: Stops an image from being wider than its box.
+hints:
+  - "Look for fixed widths first. .page has width: 1200px. Make that max-width, and give it some padding."
+  - "Replace the float and width: 380px on .offer with a grid on .offers."
+  - "Swap the divs for header, main and footer, and give the image alt=\"A kestrel hovering over a field\". For the links: min-height: 44px with display: inline-flex and align-items: center."
+learn: >
+  Screen readers jump between header, main and headings the way your eyes jump to large text. So semantic HTML is not decoration. It
+  is the navigation for people who cannot see the page. Contrast helps everyone who has ever used a phone in the South African sun.
+tech: [html-css, ux]
+unlocks: web:site
+unlockText: The bank's public website, at /site

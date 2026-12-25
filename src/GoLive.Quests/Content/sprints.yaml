@@ -1,17 +1,168 @@
 sprints:
   - id: day-one
     title: Day one
-    goal: Give the banking app something to show
+    goal: Give the empty app a pulse, a balance and a list of transactions.
     quests: [health, accounts, transactions]
+    board:
+      - ask: "Someone calls GET /accounts/6/transactions with a valid token, but account 6 belongs to another client. What should the API answer?"
+        options: ["200 with an empty list", "401 Unauthorized", "404 Not Found", "500, because this should never happen"]
+        answer: 2
+        explain: "404 does not reveal that account 6 exists. 403 is also defensible. 401 is wrong, because the caller did sign in, and an empty list hides a bug from honest clients."
+        tech: security
+      - ask: "Why does the bank store money as decimal and not as double?"
+        options: ["decimal is faster", "double cannot represent 0.10 exactly, and the error adds up", "SQL Server has no floating point type", "decimal takes less memory"]
+        answer: 1
+        explain: "A double counts in powers of two, and 0.10 has no exact form there. decimal is slower and bigger, and it is right."
+        tech: csharp
+      - ask: "What does Select(a => new AccountDto(...)) give you over returning the Account entity itself?"
+        options: ["Only the columns you need are read, and a new database column does not leak into the API", "Nothing. It is a matter of taste", "It makes the entity thread-safe", "It is needed for async"]
+        answer: 0
+        explain: "The projection becomes the SELECT list in the SQL. It also separates your public contract from your database, so either can change on its own."
+        tech: dotnet
+
   - id: money-moves
     title: Money moves
-    goal: Transfers, payments and four-eyes approval
+    goal: Let clients move money without losing any, or moving it twice.
     quests: [transfers, beneficiaries, payments, approvals]
+    board:
+      - ask: "Two transfers of R600 leave an account that holds R1 000, in the same millisecond. What reliably stops the second one?"
+        options: ["Checking the balance in C# first", "An UPDATE with the check inside it: WHERE Balance >= @amount", "Making the endpoint async", "A faster server"]
+        answer: 1
+        explain: "Between a check in C# and the write, another request can slip in. The database runs the check and the write as one step, and tells you how many rows changed."
+        tech: sql
+      - ask: "A payment request times out in the app. What does the app know?"
+        options: ["The payment failed", "The payment succeeded", "Nothing. It may have done either", "The server is down"]
+        answer: 2
+        explain: "The answer may have been lost after the money moved. That is why the retry carries the same idempotency key: the server can tell."
+        tech: resilience
+      - ask: "Payments over R100 000 need a second person. Where do you enforce that the approver is not the creator?"
+        options: ["In Angular, by hiding the button", "In the API, on every approval", "In the user manual", "In the database backup job"]
+        answer: 1
+        explain: "Hiding the button is good UX and no protection at all. Anyone can call the API directly."
+        tech: security
+
+  - id: data
+    title: Down to the data
+    goal: Statements, a table that defends itself, and a query that stops hurting.
+    quests: [sql-statement, sql-schema, sql-index, review-export]
+    board:
+      - ask: "An index on (PostedAt, AccountId) exists. Why is the query for one account's latest transactions still slow?"
+        options: ["Indexes cannot hold two columns", "The rows for one account are spread over the whole index, because it is sorted by date first", "SQL Server ignores indexes on dates", "The index needs to be rebuilt every night"]
+        answer: 1
+        explain: "Think of a phone book sorted by first name. You can only seek on the leading column, so put the one you compare with = first."
+        tech: performance
+      - ask: "Your pull request adds five indexes, each of which speeds up one report. What is the cost?"
+        options: ["None. Indexes are free", "Only disk space", "Every insert and update now has to maintain five more copies", "Reads get slower"]
+        answer: 2
+        explain: "Payments write to that table all day. Reports can often share one well-chosen index, or run on a read replica."
+        tech: sql
+      - ask: "Which of these belongs in a database constraint as well as in the C# code?"
+        options: ["The amount is more than zero", "The colour of the button", "The client's preferred language", "The retry count of the payments hub"]
+        answer: 0
+        explain: "Rules about the data itself should hold for each system that ever writes there, including the script someone runs by hand in 2031."
+        tech: sql
+
   - id: connected
-    title: Connected
-    goal: x
+    title: Everyone else's systems
+    goal: Connect to Dynamics 365, KYC and AML, and survive their bad days.
     quests: [crm-profile, onboarding, aml-rules, messages]
+    board:
+      - ask: "The CRM takes 30 seconds to answer today. What happens to your API if you set no timeout?"
+        options: ["Nothing. async solves it", "Requests pile up until clients see your app as broken, for features that do not need the CRM at all", "The CRM gets faster", "ASP.NET Core cancels them after one second"]
+        answer: 1
+        explain: "One slow dependency can take down everything in front of it. A timeout, a circuit breaker and a sensible fallback keep the damage in one place."
+        tech: resilience
+      - ask: "Onboarding creates a client in the bank, then a contact in Dynamics 365. The second step fails. What now?"
+        options: ["Retry with an upsert on a key you control, so that repeating it is harmless", "Tell the client to phone us", "Wrap both in a SQL transaction", "Ignore it"]
+        answer: 0
+        explain: "A SQL transaction cannot include somebody else's HTTP API. Make each step repeatable, then retry until all of them are done. For longer flows, look up the saga pattern."
+        tech: integration
+      - ask: "An AML rule flags a client. What may the app tell them?"
+        options: ["The exact rule, to be transparent", "That their banker will contact them", "Nothing about it, because tipping off is an offence", "To split the payment into smaller ones"]
+        answer: 2
+        explain: "Under South Africa's FIC Act, telling a client that they were reported is a crime of its own. Keep the wording neutral, and keep the alert out of API responses and client logs."
+        tech: aml
+
+  - id: experience
+    title: What clients see
+    goal: Angular components and a website that people enjoy on any screen.
+    quests: [ng-balance, ng-quick-pay, responsive]
+    board:
+      - ask: "The team has twelve Angular apps, and each has its own date picker. What do you propose?"
+        options: ["Pick the best one and copy it to the others", "A shared component library, versioned as an npm package, with an owner", "One big app instead of twelve", "Nothing. It works"]
+        answer: 1
+        explain: "Copies drift apart within a month. A versioned package lets teams upgrade when they are ready, and gives accessibility fixes one place to land."
+        tech: angular
+      - ask: "Validation exists in the Angular form. Do you still need it in the API?"
+        options: ["No, that is duplicate code", "Yes. The browser belongs to the client, and anybody can call the API without it", "Only for admin users", "Only in production"]
+        answer: 1
+        explain: "Validation in the browser is for good manners. Validation in the API is for safety."
+        tech: security
+      - ask: "Where should a single-page app avoid keeping an access token?"
+        options: ["In memory", "In an HttpOnly cookie, managed by a backend", "In localStorage", "It does not matter"]
+        answer: 2
+        explain: "Any script on the page can read localStorage, including one that sneaks in through a dependency. Banks often use a backend-for-frontend, so the browser never sees the token at all."
+        tech: security
+
   - id: private
-    title: Private
-    goal: x
-    quests: [cards, programmable-card, forex, investments, loans, functions, insights, vouchers, audit-log, unit-tests]
+    title: The private bank
+    goal: Cards you can program, foreign currency, investments and loans.
+    quests: [cards, programmable-card, forex, investments, loans]
+    board:
+      - ask: "A forex quote is valid for 30 seconds. The client accepts it after 31. What does the API do?"
+        options: ["Uses the old rate, to be friendly", "Answers with a clear conflict, and offers a new quote", "Uses the new rate without saying so", "Answers 500"]
+        answer: 1
+        explain: "An old rate costs the bank money, and a silent new one costs it trust. 409 or 410 with a readable reason lets the app show a fresh quote."
+        tech: rest
+      - ask: "Investments calls market data ten times, one after the other, at 120 ms each. What do you do first?"
+        options: ["Buy a bigger server", "Ask for all ten at once, or use the batch endpoint, and cache the prices briefly", "Rewrite it in Rust", "Show a nicer spinner"]
+        answer: 1
+        explain: "1.2 seconds of waiting becomes 0.12. Most slow endpoints are waiting for something, not working hard."
+        tech: performance
+      - ask: "How would you roll out a new feature to 5% of clients without a new deployment?"
+        options: ["A feature flag, for example in Azure App Configuration", "A separate branch for each client", "Edit the database of those clients", "Ask them to clear their cache"]
+        answer: 0
+        explain: "A flag separates deploying code from releasing it, and turning it off again takes seconds. Remember to delete the flag when you are done."
+        tech: devops
+
+  - id: platform
+    title: A platform to stand on
+    goal: Containers, pipelines and infrastructure that nobody has to click together.
+    quests: [dockerfile, pipeline, kubernetes, bicep, terraform, gitops]
+    board:
+      - ask: "The liveness probe checks the database too. The database has a slow minute. What happens?"
+        options: ["Nothing", "Kubernetes restarts every pod at once, and a slowdown becomes an outage", "The database restarts", "The replicas move to another region"]
+        answer: 1
+        explain: "Restarting your app does not repair the database. Dependencies belong in readiness at most. Liveness only asks: is this process stuck?"
+        tech: kubernetes
+      - ask: "App Service, Azure Functions or AKS for a new internal API with modest traffic?"
+        options: ["AKS, because it is the most powerful", "App Service. It runs the container, scales, and leaves far less to operate", "Virtual machines", "One function per line of code"]
+        answer: 1
+        explain: "Pick the simplest thing that meets the need. AKS earns its keep when you have many services and a team to look after the cluster."
+        tech: azure
+      - ask: "Someone fixed production by hand in the portal. The next Terraform run wants to undo it. What do you do?"
+        options: ["Stop running Terraform", "Delete the state file", "Put the change in the code, review it, and let the pipeline apply it", "Give everyone portal access, so it is fair"]
+        answer: 2
+        explain: "The code is the source of truth, or it is nothing. Drift is a signal to improve the code, and then to take write access to the portal away."
+        tech: iac
+
+  - id: production
+    title: Go live
+    goal: Survive production, and then Black Friday.
+    quests: [functions, insights, vouchers, audit-log, unit-tests, ai-review, go-live]
+    board:
+      - ask: "It is 02:10 and payments are failing. A deployment went out at 02:00. What is your first move?"
+        options: ["Read all the code that changed", "Roll back, and find out why afterwards", "Restart everything", "Write the post-mortem"]
+        answer: 1
+        explain: "Restore the service first. The logs, traces and the failing version will still be there in the morning, and so will you."
+        tech: monitoring
+      - ask: "Service Bus delivers the same message twice. Whose fault is it?"
+        options: ["Service Bus has a bug", "Nobody's. Delivery is at least once, so the handler has to cope", "The network team", "The publisher sent it twice"]
+        answer: 1
+        explain: "At-least-once is the deal with nearly all message brokers. Store the message id with the work, and a repeat changes nothing."
+        tech: servicebus
+      - ask: "Copilot writes a method that passes all your tests. Who is responsible when it breaks in production?"
+        options: ["The person who merged it", "The vendor of the AI tool", "The tester", "Nobody, it is AI"]
+        answer: 0
+        explain: "Use the speed, and keep the responsibility. If you cannot explain a line in review, it is not ready to merge, whoever or whatever wrote it."
+        tech: ai-tools

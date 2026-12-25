@@ -1,0 +1,38 @@
+title: Git is the only door
+kind: infra
+language: yaml
+file: kestrel-bank.yaml
+service: platform
+xp: 240
+from: Anele, platform engineering
+story: >
+  Last week someone "quickly" changed production by hand, and on Monday nobody could say why it behaved differently from
+  test. From now on the cluster follows Git. If you want a change, you merge it. If someone changes the cluster directly, it changes back.
+  While you are at it, let a new version meet ten percent of clients before it meets everybody.
+criteria:
+  - "An Argo CD Application that deploys the path k8s/overlays/production from the branch main"
+  - "Sync is automated, and it prunes what was removed from Git and heals what was changed by hand"
+  - "An Argo Rollouts Rollout with a canary strategy"
+  - "The first step sends at most 20% of traffic to the new version, and later steps increase it"
+  - "There is a pause after the first step, so that someone or something can look at the error rate"
+  - "Extra: an analysis step that can stop a bad release on its own"
+toolbox:
+  - name: "syncPolicy: automated:"
+    note: "With prune: true and selfHeal: true."
+  - name: "strategy: canary: steps:"
+    note: "A list. - setWeight: 10 sends 10% of traffic. - pause: { duration: 5m } waits."
+  - name: "- analysis: templates: - templateName: error-rate"
+    note: "Runs a check, for example against Prometheus, and rolls back if it fails."
+  - name: "---"
+    note: Separates two documents in one YAML file.
+hints:
+  - "In the Application, targetRevision: main and path: k8s/overlays/production go under spec.source."
+  - "The canary steps could be 10, pause, 50, pause. After the last step it goes to 100% on its own."
+  - "Place the analysis between the first pause and the second setWeight."
+learn: >
+  GitOps turns "what is running?" into a question that Git can answer, and rolling back into a revert. The canary covers
+  what tests cannot: real clients, real data and real load, with only a few of them affected if it goes wrong. From now on
+  the deployment at the end of your pipeline follows these steps.
+tech: [gitops, kubernetes, cicd, devops, resilience]
+unlocks: ops
+unlockText: Canary releases for every deployment

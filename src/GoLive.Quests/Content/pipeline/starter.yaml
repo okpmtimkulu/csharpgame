@@ -1,0 +1,27 @@
+trigger:
+  - '*'
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  registryPassword: 'S3cret-Registry-Pw'
+
+stages:
+  - stage: Build
+    jobs:
+      - job: Image
+        steps:
+          - script: docker login kestrelbank.azurecr.io -u ci -p $(registryPassword)
+          - task: Docker@2
+            inputs:
+              command: buildAndPush
+              repository: kestrel-bank
+              dockerfile: Dockerfile
+              tags: latest
+
+  - stage: Deploy
+    jobs:
+      - job: Production
+        steps:
+          - script: kubectl set image deployment/kestrel-bank api=kestrelbank.azurecr.io/kestrel-bank:latest

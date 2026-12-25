@@ -1,0 +1,41 @@
+title: "200 000 rows to find fifty"
+kind: sql
+language: sql
+file: Index.sql
+service: bank-database
+xp: 220
+type: incident
+from: Anele, platform engineering
+story: >
+  The transactions screen is quick for Naledi and terrible for our biggest business client. The query is fine. The
+  database reads every row in the table to answer it, because nothing tells it where to look. You may add one index. Run
+  it, read the plan, and watch the work drop.
+criteria:
+  - "One CREATE INDEX statement on dbo.Transactions"
+  - "The query seeks straight to the account and no longer scans the table"
+  - "No sorting: the index already has the rows in the right order"
+  - "The index covers the query, so the table itself is never read"
+  - "Keep it lean. Every extra column slows down each payment the bank makes"
+toolbox:
+  - name: The query to speed up
+    note: "It runs on every visit to the transactions screen."
+    code: |-
+      SELECT TOP (50) PostedAt, Description, Amount
+      FROM dbo.Transactions
+      WHERE AccountId = @AccountId AND PostedAt >= @From
+      ORDER BY PostedAt DESC
+  - name: Key columns
+    note: "In the first brackets. The order matters: first the column you compare with =, then the range or the sort."
+  - name: INCLUDE (...)
+    note: "Columns stored in the index but not sorted. They let it answer a query on its own."
+hints:
+  - "AccountId comes first, because the query wants one exact value. PostedAt comes second, because it is a range and also the sort."
+  - "With only those two, the plan says SEARCH without COVERING. The database still visits the table for the other two columns."
+  - "CREATE INDEX IX_Transactions_Account_PostedAt ON dbo.Transactions (AccountId, PostedAt DESC) INCLUDE (Description, Amount);"
+learn: >
+  An index is a sorted copy, and every copy has to be updated on each write. That is why the answer to a slow query is one good
+  index and not five hopeful ones. On Azure SQL, Query Store shows you which queries deserve one. When you add it in
+  production, use WITH (ONLINE = ON) so that payments can carry on while it builds.
+tech: [sql, performance, azure]
+unlocks: ops
+unlockText: The index is added to the live database

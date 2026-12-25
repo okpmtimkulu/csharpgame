@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kestrel-bank
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kestrel-bank
+  template:
+    metadata:
+      labels:
+        app: kestrel-bank
+    spec:
+      containers:
+        - name: api
+          image: kestrelbank.azurecr.io/kestrel-bank:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: Database__Password
+              value: Kestrel123!

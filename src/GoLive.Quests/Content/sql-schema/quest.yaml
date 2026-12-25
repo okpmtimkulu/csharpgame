@@ -1,0 +1,38 @@
+title: A table that says no
+kind: sql
+language: sql
+file: StandingOrders.sql
+service: bank-database
+xp: 180
+from: Marcus, solution architect
+story: >
+  We are adding standing orders: pay the same person the same amount on the same day each month. Four different systems will
+  write to this table over its lifetime, and at least one of them will have a bug. The table should refuse bad data itself.
+criteria:
+  - "Create dbo.StandingOrders with an Id that numbers itself and is the primary key"
+  - "AccountId and BeneficiaryId are required, and point at dbo.Accounts and dbo.Beneficiaries"
+  - "Amount is an exact decimal, required, and more than zero"
+  - "DayOfMonth is required and between 1 and 28, because February exists"
+  - "NextRunOn is a required date"
+  - "IsActive is required and is 1 unless told otherwise"
+  - "Extra: name your constraints, and add an index for the nightly job, which looks for active orders by NextRunOn"
+toolbox:
+  - name: INT IDENTITY(1,1)
+    note: SQL Server numbers the rows for you.
+  - name: DECIMAL(19,4)
+    note: The usual type for money. FLOAT cannot store 0.10 exactly.
+  - name: CONSTRAINT CK_Name CHECK (...)
+    note: A rule each row must satisfy. The name appears in the error message.
+  - name: CONSTRAINT FK_Name FOREIGN KEY (AccountId) REFERENCES dbo.Accounts (Id)
+    note: Refuses a value that does not exist in the other table.
+hints:
+  - "Put each constraint on its own line after the columns. CONSTRAINT PK_StandingOrders PRIMARY KEY (Id) is a good first one."
+  - "CHECK (DayOfMonth BETWEEN 1 AND 28), CHECK (Amount > 0), and IsActive BIT NOT NULL CONSTRAINT DF_StandingOrders_IsActive DEFAULT 1."
+  - "For the extra: CREATE INDEX IX_StandingOrders_NextRunOn ON dbo.StandingOrders (NextRunOn) WHERE IsActive = 1;"
+learn: >
+  Application code comes and goes, but the data stays for decades. Constraints are the only validation that every present
+  and future system has to obey. Naming them is a kindness to whoever is on call: "violates CK_StandingOrders_Amount"
+  explains itself, and "violates CK__Standing__3213E83F" does not.
+tech: [sql, azure]
+unlocks: backoffice:ledger
+unlockText: The ledger view in the back office

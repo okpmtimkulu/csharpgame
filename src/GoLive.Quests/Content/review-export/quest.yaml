@@ -1,0 +1,37 @@
+title: "Review: statement export"
+kind: review
+file: StatementExport.cs
+service: accounts-service
+xp: 160
+from: Priya, quality engineering
+story: >
+  A colleague opened a pull request that lets clients download transactions as CSV. It is Friday, 16:40, and they would
+  love an approval before the weekend. Five of these lines should not reach production. Click the ones you would comment on.
+criteria:
+  - "Find all five problems"
+  - "Every wrong click costs a little credibility"
+learn: >
+  A good review is about risk, not style. Ask of each line: what if the input is hostile, what if there are a million rows,
+  what if this fails at 3 in the morning? None of these five would have shown up in a demo.
+tech: [code-review, security, csharp, agile]
+unlocks: ops
+unlockText: A safer main branch
+review:
+  author: Ruben, software engineer
+  description: "feat(accounts): export transactions to CSV. Tested on my machine with my own account."
+  findings:
+    - match: "MapGet(\"/export\""
+      title: Nobody has to sign in
+      explain: "There is no RequireAuthorization() on this endpoint, and no check that the account belongs to the caller. Anyone with the URL can read any account."
+    - match: "FromSqlRaw"
+      title: SQL injection
+      explain: "The search text goes straight into the SQL. Someone can type a quote and then their own SQL. Use FromSql with an interpolated string, or LINQ."
+    - match: "double total"
+      title: Money in a double
+      explain: "A double cannot hold 0.10 exactly. Add up enough rows and the total is off by a cent, which an auditor will find. Use decimal."
+    - match: "SendAsync(me.Email"
+      title: Blocking on async code
+      explain: "'.Wait()' holds a thread while the email server thinks about it. Under load the service runs out of threads and stops answering. Use await."
+    - match: "catch (Exception)"
+      title: The error disappears
+      explain: "Whatever goes wrong, the client gets an empty file and the logs show nothing. Let it fail, or log it and return a proper error."

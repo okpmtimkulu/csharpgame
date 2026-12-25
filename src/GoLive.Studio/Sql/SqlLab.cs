@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using GoLive.Studio.Compilation;
+using GoLive.Studio.Hosting;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using SQLitePCL;
 
@@ -104,6 +106,46 @@ public static class SqlLab
 
         var (ms, work, scanned) = Measure(connection, sql, parameters);
         return new QueryRun(columns, rows, plan, ms, work, scanned);
+    }
+
+    /// <summary>Turns the player's statement query into something the live bank can run, on SQL Server as written or on SQLite translated.</summary>
+    public static StatementQuery ToStatement(string source)
+    {
+        var translated = Parse(source).Translate();
+        return new StatementQuery(async (db, accountId, from, to, ct) =>
+        {
+            var connection = db.Database.GetDbConnection();
+            await db.Database.OpenConnectionAsync(ct);
+            try
+            {
+                if (connection is SqliteConnection sqlite) AddFunctions(sqlite);
+                await using var command = connection.CreateCommand();
+                command.CommandText = connection is SqliteConnection ? translated : source;
+                foreach (var (name, value) in new (string, object)[] { ("@AccountId", accountId), ("@From", from), ("@To", to) })
+                {
+                    var parameter = command.CreateParameter();
+                    (parameter.ParameterName, parameter.Value) = (name, value);
+                    command.Parameters.Add(parameter);
+                }
+
+                var rows = new List<Dictionary<string, object?>>();
+                await using var reader = await command.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    var row = new Dictionary<string, object?>();
+                    for (var i = 0; i < reader.FieldCount; i++)
+                    {
+                        var column = System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(reader.GetName(i));
+                        row[column] = reader.IsDBNull(i) ? null
+                            : column == "postedAt" ? DateTime.SpecifyKind(reader.GetDateTime(i), DateTimeKind.Utc)
+                            : reader.GetValue(i) is double d ? Math.Round((decimal)d, 2) : reader.GetValue(i);
+                    }
+                    rows.Add(row);
+                }
+                return rows;
+            }
+            finally { await db.Database.CloseConnectionAsync(); }
+        });
     }
 
     public static SqliteCommand Command(SqliteConnection connection, string sql, IReadOnlyDictionary<string, object> parameters)

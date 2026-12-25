@@ -1,0 +1,42 @@
+title: "Review: Wingman went rogue"
+kind: review
+file: PayrollBatch.cs
+service: payments-service
+xp: 240
+from: Marcus, solution architect
+story: >
+  Someone asked Wingman to "add batch payroll payments" and pushed what came back without reading it. It compiles. It has
+  comments. It even has emoji in the commit message. Fynbos Foods wants to pay 240 people with this on Friday. Six lines
+  worry me. Do they worry you?
+criteria:
+  - "Find all six problems"
+  - "Every wrong click costs a little credibility"
+learn: >
+  Generated code is fluent, which makes it harder to review than a beginner's code, because nothing looks wrong. So read
+  it for what is missing: checks, limits, failure paths and secrets. The tool wrote the lines, but your name is on the merge. That is what it
+  means to stay accountable for the output.
+tech: [code-review, ai-tools, security, csharp]
+unlocks: ops
+unlockText: Wingman's pull requests get a human reviewer
+review:
+  author: "Wingman, on behalf of someone in a hurry"
+  description: "feat: ✨ add batch payroll payments. Fully production-ready, optimised and secure."
+  findings:
+    - match: "ApiKey ="
+      title: A secret in the source
+      explain: "This key is now in the repository's history for good, and in every clone. Load it from Key Vault with a managed identity, and rotate this one today."
+    - match: "static readonly List<Guid>"
+      title: Duplicate protection that forgets
+      explain: "The list lives in one server's memory. A restart, or a second pod, and the same batch pays everybody twice. A plain List is not thread-safe either. Store the batch id in the database with a unique index."
+    - match: "FirstAsync(a => a.Id == batch.AccountId"
+      title: No ownership check
+      explain: "It loads any account by id. A caller could run their payroll from another company's account. Add a.ClientId == me.Id."
+    - match: "Parallel.ForEachAsync"
+      title: One DbContext, many threads
+      explain: "BankDb is not thread-safe, so parallel use corrupts its state or throws. Give each task its own scope, or prepare the payments first and send them after."
+    - match: "account.Balance -= line.Amount"
+      title: No funds check, and a race
+      explain: "Nothing checks that the account can pay for the batch, and several threads change the same balance together. Check the total first, then debit once with a guarded UPDATE."
+    - match: "LogInformation($\"Paid"
+      title: Salaries in the logs
+      explain: "Name, account number and salary, in plain text, for each employee. That is personal information under POPIA. Log the batch id and a count."

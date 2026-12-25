@@ -129,4 +129,31 @@ internal sealed class TSqlTranslator : TSqlFragmentVisitor
             Replace(max.StartOffset, max.FragmentLength, "TEXT");
         }
     }
+
+    // SQLite wants brackets around a default that is more than a literal.
+    public override void Visit(DefaultConstraintDefinition node)
+    {
+        if (node.Expression is Literal or ParenthesisExpression) return;
+        Replace(node.Expression.StartOffset, 0, "(");
+        Replace(End(node.Expression), 0, ")");
+    }
+
+    // On a column, T-SQL allows FOREIGN KEY before REFERENCES. SQLite does not.
+    public override void Visit(ForeignKeyConstraintDefinition node)
+    {
+        if (node.Columns.Count > 0) return;
+        for (var i = node.FirstTokenIndex; i <= node.LastTokenIndex && node.ScriptTokenStream[i].TokenType != TSqlTokenType.References; i++)
+            if (node.ScriptTokenStream[i] is { TokenType: TSqlTokenType.Foreign or TSqlTokenType.Key } token) Replace(token.Offset, token.Text.Length, "");
+    }
+
+    // SQLite has no indexes inside CREATE TABLE. They only affect speed, so the table means the same without them.
+    public override void Visit(TableDefinition node)
+    {
+        foreach (var index in node.Indexes)
+        {
+            var i = index.FirstTokenIndex;
+            while (i > 0 && node.ScriptTokenStream[i].TokenType != TSqlTokenType.Comma) i--;
+            ReplaceBetween(node.ScriptTokenStream[i].Offset, End(index), "");
+        }
+    }
 }

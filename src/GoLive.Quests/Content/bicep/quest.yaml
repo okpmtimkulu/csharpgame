@@ -1,0 +1,39 @@
+title: Clicked together on a Tuesday
+kind: infra
+language: bicep
+file: main.bicep
+service: platform
+xp: 220
+from: Marcus, solution architect
+story: >
+  Our App Service and Azure SQL database were clicked together in the portal by someone who has since left. The auditors ask
+  who can reach them, and nobody knows. Describe them in Bicep, close the doors, and we can rebuild the whole thing in
+  another region before lunch.
+criteria:
+  - "The web app only answers on HTTPS, with TLS 1.2 or newer, and FTP is disabled"
+  - "It has a system-assigned managed identity, so it needs no password for the database"
+  - "Azure calls /health to decide whether an instance is working"
+  - "The SQL server is closed to the public internet, needs TLS 1.2, and only accepts Microsoft Entra sign-ins"
+  - "The database is its own resource, with the server as its parent"
+  - "Location is a parameter, and no password appears in the file"
+  - "Extra: at least 2 instances in the plan"
+toolbox:
+  - name: "identity: { type: 'SystemAssigned' }"
+    note: "Gives the app an identity in Microsoft Entra ID. It goes next to properties, not inside it."
+  - name: siteConfig
+    note: "Inside properties. Has minTlsVersion, ftpsState, healthCheckPath and linuxFxVersion."
+  - name: Microsoft.Sql/servers
+    note: "properties has minimalTlsVersion, publicNetworkAccess and administrators, where azureADOnlyAuthentication lives."
+  - name: "parent: sql"
+    note: "Makes the database a child of the server."
+hints:
+  - "On the web app: httpsOnly: true, and in siteConfig minTlsVersion: '1.2', ftpsState: 'Disabled', healthCheckPath: '/health'."
+  - "On the SQL server, delete administratorLogin and administratorLoginPassword. Add an administrators block with azureADOnlyAuthentication: true."
+  - "resource db 'Microsoft.Sql/servers/databases@2023-08-01' = { parent: sql, name: 'bank', ... } with each property on its own line."
+learn: >
+  Infrastructure as code gives you review, history and a way back, just as it does for C#. The managed identity is the big
+  win: with no password there is nothing to leak, rotate or forget. The older name, Azure AD, still appears in property names such as
+  azureADOnlyAuthentication, so you will meet both.
+tech: [bicep, azure, iac, app-service, sql, security]
+unlocks: ops
+unlockText: The Azure environment, described in code

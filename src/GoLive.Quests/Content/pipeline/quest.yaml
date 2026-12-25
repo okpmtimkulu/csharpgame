@@ -1,0 +1,38 @@
+title: Nobody deploys from a laptop
+kind: infra
+language: yaml
+file: azure-pipelines.yml
+service: platform
+xp: 200
+from: Anele, platform engineering
+story: >
+  Our Azure DevOps pipeline builds an image and deploys it. It does so from any branch, without running a single test, and
+  with the registry password written in the file. I would like to sleep on Fridays. Turn it into a pipeline we can trust.
+criteria:
+  - "It runs when main changes"
+  - "A Build stage runs the .NET tests and the Angular tests before anything is packaged"
+  - "The image is tagged with $(Build.BuildId), never latest"
+  - "A Deploy stage depends on Build, and only runs for main"
+  - "Deploying uses a deployment job with an environment, so that someone can be asked to approve"
+  - "Secrets come from a variable group, and none are written in the file"
+  - "Extra: publish code coverage"
+toolbox:
+  - name: DotNetCoreCLI@2
+    note: "Runs dotnet. With command: test it also publishes the results."
+  - name: "- group: kestrel-production"
+    note: "Under variables. Links a variable group, which can read from Key Vault."
+  - name: "deployment: Production"
+    note: "A special kind of job. environment: production is where approvals and history live."
+  - name: "condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))"
+    note: Limits a stage to main.
+hints:
+  - "Put the two test steps before the Docker@2 step in the Build stage. For Angular: script: npm ci && npm test -- --watch=false."
+  - "The Deploy stage needs dependsOn: Build and the condition from the toolbox."
+  - "Replace the job with deployment, environment and strategy: runOnce: deploy: steps:, and delete the password variable."
+learn: >
+  A pipeline is a promise: whatever reaches production went through the same steps, whoever wrote it and however late it
+  was. The build id in the tag is what lets you roll back, since "the image from build 1482" is exact and "latest" is
+  whatever someone pushed last. In Azure Repos, checks on pull requests are set up as a branch policy, not in this file.
+tech: [azure-devops, cicd, devops, testing, angular]
+unlocks: ops
+unlockText: Tests run on every deployment
